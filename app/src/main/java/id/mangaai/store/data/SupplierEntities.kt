@@ -13,17 +13,17 @@ import kotlinx.coroutines.flow.Flow
 data class SupplierEntity(@PrimaryKey(autoGenerate = true) val id: Long = 0, val name: String, val contactPerson: String = "", val phone: String = "", val address: String = "", val note: String = "", val createdAtUtc: Long = System.currentTimeMillis())
 
 @Entity(tableName = "stock_purchases", indices = [Index("supplierId"), Index("productId"), Index("createdAtUtc")])
-data class StockPurchaseEntity(@PrimaryKey(autoGenerate = true) val id: Long = 0, val supplierId: Long, val productId: Long, val quantity: Int, val unitCost: Long, val totalCost: Long, val note: String = "", val createdAtUtc: Long = System.currentTimeMillis())
+data class StockPurchaseEntity(@PrimaryKey(autoGenerate = true) val id: Long = 0, val supplierId: Long, val productId: Long, val quantity: Int, val unitCost: Long, val totalCost: Long, val note: String = "", val createdAtUtc: Long = System.currentTimeMillis(), val receiptPhotoUri: String = "")
 
-data class StockPurchaseWithNames(val id: Long, val supplierName: String, val productName: String, val quantity: Int, val unitCost: Long, val totalCost: Long, val note: String, val createdAtUtc: Long)
+data class StockPurchaseWithNames(val id: Long, val supplierName: String, val productName: String, val quantity: Int, val unitCost: Long, val totalCost: Long, val note: String, val createdAtUtc: Long, val receiptPhotoUri: String)
 
 @Dao
 interface SupplierDao {
     @Insert suspend fun insertSupplier(supplier: SupplierEntity): Long
     @Query("SELECT * FROM suppliers ORDER BY name COLLATE NOCASE") fun observeSuppliers(): Flow<List<SupplierEntity>>
     @Query("SELECT * FROM suppliers ORDER BY name COLLATE NOCASE") suspend fun getAllSuppliers(): List<SupplierEntity>
-    @Query("SELECT stock_purchases.id, suppliers.name AS supplierName, products.name AS productName, stock_purchases.quantity, stock_purchases.unitCost, stock_purchases.totalCost, stock_purchases.note, stock_purchases.createdAtUtc FROM stock_purchases INNER JOIN suppliers ON suppliers.id = stock_purchases.supplierId INNER JOIN products ON products.id = stock_purchases.productId ORDER BY stock_purchases.createdAtUtc DESC") fun observePurchases(): Flow<List<StockPurchaseWithNames>>
-    @Query("SELECT stock_purchases.id, suppliers.name AS supplierName, products.name AS productName, stock_purchases.quantity, stock_purchases.unitCost, stock_purchases.totalCost, stock_purchases.note, stock_purchases.createdAtUtc FROM stock_purchases INNER JOIN suppliers ON suppliers.id = stock_purchases.supplierId INNER JOIN products ON products.id = stock_purchases.productId ORDER BY stock_purchases.createdAtUtc DESC") suspend fun getPurchasesForExport(): List<StockPurchaseWithNames>
+    @Query("SELECT stock_purchases.id, suppliers.name AS supplierName, products.name AS productName, stock_purchases.quantity, stock_purchases.unitCost, stock_purchases.totalCost, stock_purchases.note, stock_purchases.createdAtUtc, stock_purchases.receiptPhotoUri FROM stock_purchases INNER JOIN suppliers ON suppliers.id = stock_purchases.supplierId INNER JOIN products ON products.id = stock_purchases.productId ORDER BY stock_purchases.createdAtUtc DESC") fun observePurchases(): Flow<List<StockPurchaseWithNames>>
+    @Query("SELECT stock_purchases.id, suppliers.name AS supplierName, products.name AS productName, stock_purchases.quantity, stock_purchases.unitCost, stock_purchases.totalCost, stock_purchases.note, stock_purchases.createdAtUtc, stock_purchases.receiptPhotoUri FROM stock_purchases INNER JOIN suppliers ON suppliers.id = stock_purchases.supplierId INNER JOIN products ON products.id = stock_purchases.productId ORDER BY stock_purchases.createdAtUtc DESC") suspend fun getPurchasesForExport(): List<StockPurchaseWithNames>
     @Insert suspend fun insertPurchase(purchase: StockPurchaseEntity): Long
     @Query("UPDATE products SET stock = stock + :quantity, costPrice = :unitCost WHERE id = :productId") suspend fun increaseStockAndUpdateCost(productId: Long, quantity: Int, unitCost: Long): Int
     @Insert suspend fun insertStockMovement(movement: StockMovementEntity): Long
