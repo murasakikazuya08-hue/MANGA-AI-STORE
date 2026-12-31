@@ -34,6 +34,11 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.ui.platform.LocalContext
+import id.mangaai.store.data.StoreDatabase
+import java.text.NumberFormat
+import java.util.Locale
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
@@ -104,7 +109,7 @@ private fun MangaStoreApp() {
 
 @Composable
 private fun DashboardContent(padding: androidx.compose.foundation.layout.PaddingValues) {
-    val menus = listOf(
+    val context = LocalContext.current\n    val db = remember { StoreDatabase.getInstance(context) }\n    val productCount by db.productDao().observeCount().collectAsState(initial = 0)\n    val lowStockCount by db.productDao().observeLowStockCount().collectAsState(initial = 0)\n    val orderCount by db.businessDao().observeOrderCount().collectAsState(initial = 0)\n    val pendingOrders by db.businessDao().observePendingOrderCount().collectAsState(initial = 0)\n    val orderValue by db.businessDao().observeTotalOrderValue().collectAsState(initial = 0L)\n    val netCash by db.businessDao().observeNetCashFlow().collectAsState(initial = 0L)\n    val menus = listOf(
         DashboardMenu("Produk", "Katalog & harga", Icons.Default.Storefront),
         DashboardMenu("Inventori", "Stok & gudang", Icons.Default.Warehouse),
         DashboardMenu("Pesanan", "Order & pengiriman", Icons.Default.ReceiptLong),
@@ -140,7 +145,7 @@ private fun DashboardContent(padding: androidx.compose.foundation.layout.Padding
 }
 
 @Composable
-private fun PlaceholderScreen(title: String, description: String) {
+private fun dashboardRupiah(value: Long): String = NumberFormat.getCurrencyInstance(Locale("id", "ID")).format(value).replace(",00", "")\n\n@Composable\nprivate fun PlaceholderScreen(title: String, description: String) {
     Column(Modifier.fillMaxSize().background(Background).padding(22.dp)) {
         Text(title, color = Color.White, fontSize = 27.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(8.dp))
