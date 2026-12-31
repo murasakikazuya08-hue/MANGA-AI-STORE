@@ -13,8 +13,7 @@ data class OrderEntity(
     val totalAmount: Long,
     val shippingStatus: String = "PENDING",
     val paymentStatus: String = "UNPAID",
-    val createdAtUtc: Long = System.currentTimeMillis(),
-    val receiptPhotoUri: String = ""
+    val createdAtUtc: Long = System.currentTimeMillis()
 )
 
 @Entity(tableName = "finance_entries", indices = [Index("entryType"), Index("createdAtUtc")])
