@@ -190,6 +190,7 @@ fun InventoryScreen() {
                                     )
                                 )
                                 if (saved) {
+                                    AuditLogger.record(context, "Stok", productId.toString(), movementType, "${movementType} ${qty} unit produk ${products.firstOrNull { it.id == productId }?.name ?: productId}; gudang ${warehouses.firstOrNull { it.id == selectedWarehouseId }?.name ?: "tanpa gudang"}.")
                                     showDialog = false
                                     quantity = "1"
                                     note = ""
@@ -221,6 +222,7 @@ fun InventoryScreen() {
                     if (warehouseName.isBlank()) return@TextButton
                     scope.launch {
                         db.inventoryDao().insertWarehouse(WarehouseEntity(name = warehouseName.trim(), address = warehouseAddress.trim()))
+                        AuditLogger.record(context, "Gudang", "", "CREATE", "Menambahkan gudang ${warehouseName.trim()}.")
                         warehouseName = ""
                         warehouseAddress = ""
                         showWarehouseDialog = false
