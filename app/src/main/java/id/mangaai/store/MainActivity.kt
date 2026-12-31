@@ -4,6 +4,9 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -64,7 +67,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private data class DashboardMenu(val title: String, val subtitle: String, val icon: ImageVector)
+private data class DashboardMenu(val title: String, val subtitle: String, val icon: ImageVector, val destination: Int)
 
 @Composable
 private fun MangaStoreApp() {
@@ -74,28 +77,33 @@ private fun MangaStoreApp() {
             containerColor = Background,
             bottomBar = {
                 NavigationBar(containerColor = SurfaceDark) {
-                    listOf("Beranda", "Produk", "Stok", "Pesanan", "Keuangan", "Resi", "Market", "Supplier", "Laporan", "Aktivitas").forEachIndexed { index, label ->
-                        NavigationBarItem(
-                            selected = selectedTab == index,
-                            onClick = { selectedTab = index },
-                            icon = {
-                                Icon(
-                                    imageVector = when (index) {
-                                        1 -> Icons.Default.Storefront
-                                        2 -> Icons.Default.Warehouse
-                                        3 -> Icons.Default.ReceiptLong
-                                        4 -> Icons.Default.AccountBalanceWallet
-                                        5 -> Icons.Default.ReceiptLong
-                                        6 -> Icons.Default.Storefront
-                                        7 -> Icons.Default.Warehouse
-                                        8 -> Icons.Default.AccountBalanceWallet
-                                        else -> Icons.Default.Inventory2
-                                    },
-                                    contentDescription = label
-                                )
-                            },
-                            label = { Text(label) }
-                        )
+                    Row(
+                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.Start
+                    ) {
+                        listOf("Beranda", "Produk", "Stok", "Pesanan", "Keuangan", "Resi", "Market", "Supplier", "Laporan", "Aktivitas").forEachIndexed { index, label ->
+                            NavigationBarItem(
+                                selected = selectedTab == index,
+                                onClick = { selectedTab = index },
+                                icon = {
+                                    Icon(
+                                        imageVector = when (index) {
+                                            1 -> Icons.Default.Storefront
+                                            2 -> Icons.Default.Warehouse
+                                            3 -> Icons.Default.ReceiptLong
+                                            4 -> Icons.Default.AccountBalanceWallet
+                                            5 -> Icons.Default.ReceiptLong
+                                            6 -> Icons.Default.Storefront
+                                            7 -> Icons.Default.Warehouse
+                                            8 -> Icons.Default.AccountBalanceWallet
+                                            else -> Icons.Default.Inventory2
+                                        },
+                                        contentDescription = label
+                                    )
+                                },
+                                label = { Text(label, maxLines = 1) }
+                            )
+                        }
                     }
                 }
             }
@@ -110,14 +118,14 @@ private fun MangaStoreApp() {
                 7 -> SupplierScreen()
                 8 -> ExportScreen()
                 9 -> AuditLogScreen()
-                else -> DashboardContent(padding)
+                else -> DashboardContent(padding) { selectedTab = it }
             }
         }
     }
 }
 
 @Composable
-private fun DashboardContent(padding: androidx.compose.foundation.layout.PaddingValues) {
+private fun DashboardContent(padding: androidx.compose.foundation.layout.PaddingValues, onNavigate: (Int) -> Unit) {
     val context = LocalContext.current
     val db = remember { StoreDatabase.getInstance(context) }
     val productCount by db.productDao().observeCount().collectAsState(initial = 0)
@@ -127,10 +135,10 @@ private fun DashboardContent(padding: androidx.compose.foundation.layout.Padding
     val orderValue by db.businessDao().observeTotalOrderValue().collectAsState(initial = 0L)
     val netCash by db.businessDao().observeNetCashFlow().collectAsState(initial = 0L)
     val menus = listOf(
-        DashboardMenu("Produk", "Katalog & harga", Icons.Default.Storefront),
-        DashboardMenu("Inventori", "Stok & gudang", Icons.Default.Warehouse),
-        DashboardMenu("Pesanan", "Order & pengiriman", Icons.Default.ReceiptLong),
-        DashboardMenu("Keuangan", "Pemasukan & biaya", Icons.Default.AccountBalanceWallet)
+        DashboardMenu("Produk", "Katalog & harga", Icons.Default.Storefront, 1),
+        DashboardMenu("Inventori", "Stok & gudang", Icons.Default.Warehouse, 2),
+        DashboardMenu("Pesanan", "Order & pengiriman", Icons.Default.ReceiptLong, 3),
+        DashboardMenu("Keuangan", "Pemasukan & biaya", Icons.Default.AccountBalanceWallet, 4)
     )
     Column(
         modifier = Modifier.fillMaxSize().background(Background).padding(padding)
@@ -159,7 +167,7 @@ private fun DashboardContent(padding: androidx.compose.foundation.layout.Padding
             columns = GridCells.Fixed(2),
             verticalArrangement = Arrangement.spacedBy(12.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) { items(menus) { MenuCard(it) } }
+        ) { items(menus) { MenuCard(it) { onNavigate(it.destination) } } }
     }
 }
 
@@ -189,8 +197,8 @@ private fun SummaryCard(title: String, value: String, caption: String, modifier:
 }
 
 @Composable
-private fun MenuCard(menu: DashboardMenu) {
-    Card(shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = SurfaceDark)) {
+private fun MenuCard(menu: DashboardMenu, onClick: () -> Unit) {
+    Card(modifier = Modifier.clickable(onClick = onClick), shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = SurfaceDark)) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Box(
                 modifier = Modifier.size(42.dp).background(Cyan.copy(alpha = 0.13f), RoundedCornerShape(13.dp)),
