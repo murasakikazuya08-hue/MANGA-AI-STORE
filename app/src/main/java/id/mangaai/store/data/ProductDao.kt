@@ -14,6 +14,9 @@ interface ProductDao {
     @Query("SELECT COUNT(*) FROM products")
     fun observeCount(): Flow<Int>
 
+    @Query("SELECT COUNT(*) FROM products WHERE stock <= 5")
+    fun observeLowStockCount(): Flow<Int>
+
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insert(product: ProductEntity)
 
