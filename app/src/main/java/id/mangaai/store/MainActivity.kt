@@ -109,7 +109,15 @@ private fun MangaStoreApp() {
 
 @Composable
 private fun DashboardContent(padding: androidx.compose.foundation.layout.PaddingValues) {
-    val context = LocalContext.current\n    val db = remember { StoreDatabase.getInstance(context) }\n    val productCount by db.productDao().observeCount().collectAsState(initial = 0)\n    val lowStockCount by db.productDao().observeLowStockCount().collectAsState(initial = 0)\n    val orderCount by db.businessDao().observeOrderCount().collectAsState(initial = 0)\n    val pendingOrders by db.businessDao().observePendingOrderCount().collectAsState(initial = 0)\n    val orderValue by db.businessDao().observeTotalOrderValue().collectAsState(initial = 0L)\n    val netCash by db.businessDao().observeNetCashFlow().collectAsState(initial = 0L)\n    val menus = listOf(
+    val context = LocalContext.current
+    val db = remember { StoreDatabase.getInstance(context) }
+    val productCount by db.productDao().observeCount().collectAsState(initial = 0)
+    val lowStockCount by db.productDao().observeLowStockCount().collectAsState(initial = 0)
+    val orderCount by db.businessDao().observeOrderCount().collectAsState(initial = 0)
+    val pendingOrders by db.businessDao().observePendingOrderCount().collectAsState(initial = 0)
+    val orderValue by db.businessDao().observeTotalOrderValue().collectAsState(initial = 0L)
+    val netCash by db.businessDao().observeNetCashFlow().collectAsState(initial = 0L)
+    val menus = listOf(
         DashboardMenu("Produk", "Katalog & harga", Icons.Default.Storefront),
         DashboardMenu("Inventori", "Stok & gudang", Icons.Default.Warehouse),
         DashboardMenu("Pesanan", "Order & pengiriman", Icons.Default.ReceiptLong),
@@ -125,14 +133,16 @@ private fun DashboardContent(padding: androidx.compose.foundation.layout.Padding
         Text("Ringkasan toko hari ini", color = Muted, fontSize = 13.sp)
         Spacer(Modifier.height(22.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            SummaryCard("Total Produk", "—", "Data lokal", Modifier.weight(1f))
-            SummaryCard("Pesanan", "0", "Perlu diproses", Modifier.weight(1f))
+            SummaryCard("Total Produk", productCount.toString(), "Tersimpan", Modifier.weight(1f))
+            SummaryCard("Pesanan", orderCount.toString(), "$pendingOrders menunggu proses", Modifier.weight(1f))
         }
         Spacer(Modifier.height(12.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            SummaryCard("Stok Menipis", "0", "Perlu diperiksa", Modifier.weight(1f))
-            SummaryCard("Penjualan", "Rp0", "Hari ini", Modifier.weight(1f))
+            SummaryCard("Stok Menipis", lowStockCount.toString(), "Ambang ≤ 5 unit", Modifier.weight(1f))
+            SummaryCard("Nilai Pesanan", dashboardRupiah(orderValue), "Akumulasi pesanan", Modifier.weight(1f))
         }
+        Spacer(Modifier.height(12.dp))
+        SummaryCard("Arus Kas Bersih", dashboardRupiah(netCash), "Berdasarkan transaksi tercatat", Modifier.fillMaxWidth())
         Spacer(Modifier.height(24.dp))
         Text("Menu utama", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
         Spacer(Modifier.height(12.dp))
@@ -144,8 +154,10 @@ private fun DashboardContent(padding: androidx.compose.foundation.layout.Padding
     }
 }
 
+private fun dashboardRupiah(value: Long): String = NumberFormat.getCurrencyInstance(Locale("id", "ID")).format(value).replace(",00", "")
+
 @Composable
-private fun dashboardRupiah(value: Long): String = NumberFormat.getCurrencyInstance(Locale("id", "ID")).format(value).replace(",00", "")\n\n@Composable\nprivate fun PlaceholderScreen(title: String, description: String) {
+private fun PlaceholderScreen(title: String, description: String) {
     Column(Modifier.fillMaxSize().background(Background).padding(22.dp)) {
         Text(title, color = Color.White, fontSize = 27.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(8.dp))
