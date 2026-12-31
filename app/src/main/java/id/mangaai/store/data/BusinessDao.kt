@@ -22,6 +22,12 @@ interface BusinessDao {
     @Query("SELECT COALESCE(SUM(totalAmount), 0) FROM orders")
     fun observeTotalOrderValue(): Flow<Long>
 
+    @Query("UPDATE orders SET shippingStatus = :status WHERE id = :orderId")
+    suspend fun updateShippingStatus(orderId: Long, status: String): Int
+
+    @Query("UPDATE orders SET paymentStatus = :status WHERE id = :orderId")
+    suspend fun updatePaymentStatus(orderId: Long, status: String): Int
+
     @Insert
     suspend fun insertFinanceEntry(entry: FinanceEntryEntity): Long
 
