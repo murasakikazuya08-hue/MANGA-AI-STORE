@@ -13,6 +13,9 @@ interface BusinessDao {
     @Query("SELECT * FROM orders ORDER BY createdAtUtc DESC")
     suspend fun getOrdersForMatching(): List<OrderEntity>
 
+    @Query("SELECT COUNT(*) FROM orders WHERE orderNumber = :orderNumber")
+    suspend fun countOrdersWithNumber(orderNumber: String): Int
+
     @Query("SELECT * FROM orders ORDER BY createdAtUtc DESC")
     suspend fun getAllOrdersForExport(): List<OrderEntity>
 
