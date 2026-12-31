@@ -16,6 +16,12 @@ interface BusinessDao {
     @Query("SELECT COUNT(*) FROM orders")
     fun observeOrderCount(): Flow<Int>
 
+    @Query("SELECT COUNT(*) FROM orders WHERE shippingStatus = 'PENDING'")
+    fun observePendingOrderCount(): Flow<Int>
+
+    @Query("SELECT COALESCE(SUM(totalAmount), 0) FROM orders")
+    fun observeTotalOrderValue(): Flow<Long>
+
     @Insert
     suspend fun insertFinanceEntry(entry: FinanceEntryEntity): Long
 
