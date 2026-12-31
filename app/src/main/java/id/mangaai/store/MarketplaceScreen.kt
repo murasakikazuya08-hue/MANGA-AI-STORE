@@ -83,7 +83,7 @@ fun MarketplaceScreen() {
                             Text("Diperbarui: ${SimpleDateFormat("dd MMM yyyy, HH:mm", Locale("id", "ID")).format(Date(item.updatedAtUtc))}", color = MarketMuted, fontSize = 10.sp)
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 TextButton(onClick = { editing = item }) { Text("Ubah status / detail", color = MarketCyan) }
-                                TextButton(onClick = { scope.launch { db.marketplaceListingDao().delete(item.id) } }) { Text("Hapus", color = Color(0xFFFF6B6B)) }
+                                TextButton(onClick = { scope.launch { db.marketplaceListingDao().delete(item.id); AuditLogger.record(context, "Marketplace", item.id.toString(), "DELETE", "Menghapus listing ${item.productName} di ${item.marketplace}.") } }) { Text("Hapus", color = Color(0xFFFF6B6B)) }
                             }
                         }
                     }
@@ -97,6 +97,7 @@ fun MarketplaceScreen() {
     if (showAdd) ListingEditor(products, null, onDismiss = { showAdd = false }) { value ->
         scope.launch {
             db.marketplaceListingDao().save(value)
+            AuditLogger.record(context, "Marketplace", value.productId.toString(), "CREATE", "Menambahkan pelacakan listing produk ID ${value.productId} di ${value.marketplace} dengan status ${value.status}.")
             showAdd = false
         }
     }
@@ -105,6 +106,7 @@ fun MarketplaceScreen() {
         ListingEditor(products, item, onDismiss = { editing = null }) { value ->
             scope.launch {
                 db.marketplaceListingDao().save(value.copy(id = item.id))
+                AuditLogger.record(context, "Marketplace", item.id.toString(), "UPDATE", "Memperbarui listing ${item.productName} di ${item.marketplace} menjadi ${value.status}.")
                 editing = null
             }
         }
