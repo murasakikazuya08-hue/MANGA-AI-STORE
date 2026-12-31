@@ -38,6 +38,10 @@ fun ShipmentScanScreen() {
     var matchingScan by remember { mutableStateOf<ShipmentScanEntity?>(null) }
     var orders by remember { mutableStateOf<List<OrderEntity>>(emptyList()) }
 
+    LaunchedEffect(Unit) {
+        orders = db.businessDao().getOrdersForMatching()
+    }
+
     Column(Modifier.fillMaxSize().background(Color(0xFF090D14)).padding(18.dp)) {
         Text("Scanner Resi", color = ScanCyan, fontSize = 13.sp, fontWeight = FontWeight.Bold)
         Text("Pencatatan & arsip pengiriman", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Bold)
