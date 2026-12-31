@@ -19,6 +19,7 @@ import java.text.NumberFormat
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.Calendar
 
 private val SupplierBg = Color(0xFF090D14)
 private val SupplierCard = Color(0xFF111925)
@@ -122,6 +123,8 @@ private fun PurchaseEditor(suppliers: List<SupplierEntity>, products: List<Produ
     var quantity by remember { mutableStateOf("1") }
     var unitCost by remember { mutableStateOf("") }
     var note by remember { mutableStateOf("") }
+    var selectedDateMillis by remember { mutableStateOf(System.currentTimeMillis()) }
+    var showDatePicker by remember { mutableStateOf(false) }
     var supplierMenu by remember { mutableStateOf(false) }
     var productMenu by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -143,11 +146,16 @@ private fun PurchaseEditor(suppliers: List<SupplierEntity>, products: List<Produ
             OutlinedTextField(quantity, { quantity = it.filter(Char::isDigit) }, label = { Text("Jumlah unit") }, singleLine = true)
             OutlinedTextField(unitCost, { unitCost = it.filter(Char::isDigit) }, label = { Text("Harga modal per unit (Rp)") }, singleLine = true)
             Text("Total pembelian: ${total?.let(::supplierRupiah) ?: "—"}", color = SupplierCyan, fontWeight = FontWeight.Bold)
+            OutlinedButton(onClick = { showDatePicker = true }, modifier = Modifier.fillMaxWidth()) { Text("Tanggal pembelian: ${SimpleDateFormat(\"dd MMMM yyyy\", Locale(\"id\", \"ID\")).format(Date(selectedDateMillis))}") }
             OutlinedTextField(note, { note = it }, label = { Text("Catatan / nomor invoice") })
             error?.let { Text(it, color = Color.Red, fontSize = 11.sp) }
             errorMessage?.let { Text(it, color = Color(0xFFFF7777), fontSize = 11.sp) }
         }
-    }, confirmButton = { TextButton(onClick = { if (supplier == null || product == null || total == null || total <= 0) error = "Supplier, produk, jumlah, dan harga wajib valid." else onSave(StockPurchaseEntity(supplierId = supplierId, productId = productId, quantity = qty!!, unitCost = cost!!, totalCost = total, note = note.trim())) }) { Text("Simpan Pembelian") } }, dismissButton = { TextButton(onClick = onDismiss) { Text("Batal") } })
+    }, confirmButton = { TextButton(onClick = { if (supplier == null || product == null || total == null || total <= 0) error = "Supplier, produk, jumlah, dan harga wajib valid." else onSave(StockPurchaseEntity(supplierId = supplierId, productId = productId, quantity = qty!!, unitCost = cost!!, totalCost = total, note = note.trim(), createdAtUtc = selectedDateMillis)) }) { Text("Simpan Pembelian") } }, dismissButton = { TextButton(onClick = onDismiss) { Text("Batal") } })
+    if (showDatePicker) {
+        val pickerState = rememberDatePickerState(initialSelectedDateMillis = selectedDateMillis)
+        DatePickerDialog(onDismissRequest = { showDatePicker = false }, confirmButton = { TextButton(onClick = { pickerState.selectedDateMillis?.let { selectedDateMillis = it }; showDatePicker = false }) { Text("Pilih") } }, dismissButton = { TextButton(onClick = { showDatePicker = false }) { Text("Batal") } }) { DatePicker(state = pickerState) }
+    }
 }
 
 private fun supplierRupiah(value: Long): String = NumberFormat.getCurrencyInstance(Locale("id", "ID")).format(value).replace(",00", "")
@@ -169,6 +177,8 @@ fun PurchasingScreen() {
     var costCategory by remember { mutableStateOf("") }
     var costAmount by remember { mutableStateOf("") }
     var costNote by remember { mutableStateOf("") }
+    var costDateMillis by remember { mutableStateOf(System.currentTimeMillis()) }
+    var showCostDatePicker by remember { mutableStateOf(false) }
     var costError by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     val totalCost = purchases.sumOf { it.totalCost }
@@ -200,8 +210,8 @@ fun PurchasingScreen() {
             Text("＋ Pembelian HPP SKU")
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-            OutlinedButton(onClick = { costType = "OPEX Packing"; costCategory = "Bubble wrap"; costAmount = ""; costNote = ""; costError = null }, modifier = Modifier.weight(1f)) { Text("OPEX Packing") }
-            OutlinedButton(onClick = { costType = "Biaya Operasional Harian"; costCategory = "Transportasi"; costAmount = ""; costNote = ""; costError = null }, modifier = Modifier.weight(1f)) { Text("Operasional Harian") }
+            OutlinedButton(onClick = { costType = "OPEX Packing"; costCategory = "Bubble wrap"; costAmount = ""; costNote = ""; costDateMillis = System.currentTimeMillis(); costError = null }, modifier = Modifier.weight(1f)) { Text("OPEX Packing") }
+            OutlinedButton(onClick = { costType = "Biaya Operasional Harian"; costCategory = "Transportasi"; costAmount = ""; costNote = ""; costDateMillis = System.currentTimeMillis(); costError = null }, modifier = Modifier.weight(1f)) { Text("Operasional Harian") }
         }
         if (suppliers.isEmpty() || products.isEmpty()) Text("Untuk Pembelian HPP SKU, tambahkan supplier dan produk beserta SKU terlebih dahulu.", color = SupplierMuted, fontSize = 11.sp)
         Spacer(Modifier.height(12.dp))
@@ -246,6 +256,10 @@ fun PurchasingScreen() {
             } catch (e: Exception) { error = e.message ?: "Pembelian gagal disimpan." }
         }
     }
+    if (showCostDatePicker) {
+        val pickerState = rememberDatePickerState(initialSelectedDateMillis = costDateMillis)
+        DatePickerDialog(onDismissRequest = { showCostDatePicker = false }, confirmButton = { TextButton(onClick = { pickerState.selectedDateMillis?.let { costDateMillis = it }; showCostDatePicker = false }) { Text("Pilih") } }, dismissButton = { TextButton(onClick = { showCostDatePicker = false }) { Text("Batal") } }) { DatePicker(state = pickerState) }
+    }
     if (costType != null) AlertDialog(
         onDismissRequest = { costType = null },
         title = { Text("Catat $costType") },
@@ -255,6 +269,7 @@ fun PurchasingScreen() {
                 costOptions.forEach { option ->
                     FilterChip(selected = costCategory == option, onClick = { costCategory = option }, label = { Text(option) })
                 }
+                OutlinedButton(onClick = { showCostDatePicker = true }, modifier = Modifier.fillMaxWidth()) { Text("Tanggal biaya: ${SimpleDateFormat(\"dd MMMM yyyy\", Locale(\"id\", \"ID\")).format(Date(costDateMillis))}") }
                 OutlinedTextField(costAmount, { costAmount = it.filter(Char::isDigit) }, label = { Text("Nominal biaya (Rp)") }, singleLine = true)
                 OutlinedTextField(costNote, { costNote = it }, label = { Text("Keterangan / nomor nota") })
                 costError?.let { Text(it, color = Color(0xFFFF7777), fontSize = 11.sp) }
@@ -266,7 +281,7 @@ fun PurchasingScreen() {
                 if (amount == null || amount <= 0 || costCategory.isBlank()) costError = "Pilih jenis biaya dan isi nominal lebih dari nol."
                 else scope.launch {
                     val category = "$costType - $costCategory"
-                    db.businessDao().insertFinanceEntry(FinanceEntryEntity(entryType = "EXPENSE", category = category, amount = amount, note = costNote.trim()))
+                    db.businessDao().insertFinanceEntry(FinanceEntryEntity(entryType = "EXPENSE", category = category, amount = amount, note = costNote.trim(), createdAtUtc = costDateMillis))
                     AuditLogger.record(context, "Purchasing", "", "CREATE", "Mencatat $category sebesar Rp$amount.")
                     costType = null
                     costAmount = ""; costNote = ""; costError = null
