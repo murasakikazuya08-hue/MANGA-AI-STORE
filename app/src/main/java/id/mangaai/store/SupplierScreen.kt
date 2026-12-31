@@ -80,6 +80,7 @@ fun SupplierScreen() {
                         Text("Total ${supplierRupiah(purchase.totalCost)}", color = SupplierCyan, fontWeight = FontWeight.Bold)
                         Text(SimpleDateFormat("dd MMM yyyy, HH:mm", Locale("id", "ID")).format(Date(purchase.createdAtUtc)), color = SupplierMuted, fontSize = 10.sp)
                         if (purchase.note.isNotBlank()) Text(purchase.note, color = SupplierMuted, fontSize = 11.sp)
+                        if (purchase.receiptPhotoUri.isNotBlank()) AsyncImage(model = purchase.receiptPhotoUri, contentDescription = "Galeri nota pembelian", modifier = Modifier.fillMaxWidth().height(160.dp))
                     }
                 }
             }
@@ -250,6 +251,7 @@ fun PurchasingScreen() {
                         Text("Total pembelian: ${supplierRupiah(purchase.totalCost)}", color = SupplierCyan, fontWeight = FontWeight.Bold)
                         Text(SimpleDateFormat("dd MMM yyyy, HH:mm", Locale("id", "ID")).format(Date(purchase.createdAtUtc)), color = SupplierMuted, fontSize = 10.sp)
                         if (purchase.note.isNotBlank()) Text("Catatan/invoice: ${purchase.note}", color = SupplierMuted, fontSize = 11.sp)
+                        if (purchase.receiptPhotoUri.isNotBlank()) AsyncImage(model = purchase.receiptPhotoUri, contentDescription = "Galeri nota HPP SKU", modifier = Modifier.fillMaxWidth().height(160.dp))
                     }
                 }
             }
@@ -261,6 +263,7 @@ fun PurchasingScreen() {
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                             Text(entry.category, color = Color.White, fontWeight = FontWeight.SemiBold)
                             if (entry.note.isNotBlank()) Text(entry.note, color = SupplierMuted, fontSize = 11.sp)
+                            if (entry.receiptPhotoUri.isNotBlank()) AsyncImage(model = entry.receiptPhotoUri, contentDescription = "Galeri nota biaya", modifier = Modifier.fillMaxWidth().height(160.dp))
                             Text(SimpleDateFormat("dd MMM yyyy, HH:mm", Locale("id", "ID")).format(Date(entry.createdAtUtc)), color = SupplierMuted, fontSize = 10.sp)
                         }
                         Text(supplierRupiah(entry.amount), color = Color(0xFFFF8A80), fontWeight = FontWeight.Bold)
