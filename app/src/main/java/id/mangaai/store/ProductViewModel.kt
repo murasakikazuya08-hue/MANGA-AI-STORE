@@ -29,21 +29,35 @@ class ProductViewModel(application: Application) : AndroidViewModel(application)
         costPrice: Long,
         sellingPrice: Long,
         stock: Int,
+        photoUri: String,
         onResult: (String?) -> Unit
     ) {
         viewModelScope.launch {
             try {
+                if (photoUri.isBlank()) {
+                    onResult("Foto produk wajib dipilih sebelum menyimpan.")
+                    return@launch
+                }
+                if (name.isBlank() || sku.isBlank()) {
+                    onResult("SKU dan nama produk wajib diisi.")
+                    return@launch
+                }
+                if (costPrice < 0 || sellingPrice < 0 || stock < 0) {
+                    onResult("Harga dan stok tidak boleh bernilai negatif.")
+                    return@launch
+                }
                 repository.addProduct(
                     ProductEntity(
-                        sku = sku,
-                        name = name,
-                        category = category,
+                        sku = sku.trim(),
+                        name = name.trim(),
+                        category = category.trim(),
                         costPrice = costPrice,
                         sellingPrice = sellingPrice,
-                        stock = stock
+                        stock = stock,
+                        photoUri = photoUri
                     )
                 )
-                AuditLogger.record(getApplication(), "Produk", sku, "CREATE", "Menambahkan produk $name (SKU $sku).")
+                AuditLogger.record(getApplication(), "Produk", sku, "CREATE", "Menambahkan produk $name (SKU $sku) dengan foto.")
                 onResult(null)
             } catch (error: Exception) {
                 onResult(error.message ?: "Produk gagal disimpan.")
