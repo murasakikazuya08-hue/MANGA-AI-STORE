@@ -26,6 +26,7 @@ private val InventoryCard = Color(0xFF111925)
 private val InventoryBlue = Color(0xFF42D9FF)
 private val InventoryMuted = Color(0xFF91A4B8)
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun InventoryScreen() {
     val context = LocalContext.current
