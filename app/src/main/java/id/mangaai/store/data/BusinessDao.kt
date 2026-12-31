@@ -14,6 +14,9 @@ interface BusinessDao {
     suspend fun getOrdersForMatching(): List<OrderEntity>
 
     @Query("SELECT * FROM orders ORDER BY createdAtUtc DESC")
+    suspend fun getAllOrdersForExport(): List<OrderEntity>
+
+    @Query("SELECT * FROM orders ORDER BY createdAtUtc DESC")
     fun observeOrders(): Flow<List<OrderEntity>>
 
     @Query("SELECT COUNT(*) FROM orders")
@@ -33,6 +36,9 @@ interface BusinessDao {
 
     @Insert
     suspend fun insertFinanceEntry(entry: FinanceEntryEntity): Long
+
+    @Query("SELECT * FROM finance_entries ORDER BY createdAtUtc DESC")
+    suspend fun getAllFinanceEntriesForExport(): List<FinanceEntryEntity>
 
     @Query("SELECT * FROM finance_entries ORDER BY createdAtUtc DESC")
     fun observeFinanceEntries(): Flow<List<FinanceEntryEntity>>
