@@ -117,6 +117,7 @@ private fun SupplierEditor(onDismiss: () -> Unit, onSave: (SupplierEntity) -> Un
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
+@OptIn(ExperimentalMaterial3Api::class)
 private fun PurchaseEditor(suppliers: List<SupplierEntity>, products: List<ProductEntity>, errorMessage: String?, onDismiss: () -> Unit, onSave: (StockPurchaseEntity) -> Unit) {
     var supplierId by remember { mutableStateOf(suppliers.firstOrNull()?.id ?: 0L) }
     var productId by remember { mutableStateOf(products.firstOrNull()?.id ?: 0L) }
@@ -162,6 +163,7 @@ private fun supplierRupiah(value: Long): String = NumberFormat.getCurrencyInstan
 
 
 @Composable
+@OptIn(ExperimentalMaterial3Api::class)
 fun PurchasingScreen() {
     val context = LocalContext.current
     val db = remember { StoreDatabase.getInstance(context) }
