@@ -1,5 +1,9 @@
 package id.mangaai.store
 
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import coil.compose.AsyncImage
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -20,6 +24,8 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.Calendar
+import java.io.File
+import java.io.FileOutputStream
 
 private val SupplierBg = Color(0xFF090D14)
 private val SupplierCard = Color(0xFF111925)
@@ -123,6 +129,9 @@ private fun PurchaseEditor(suppliers: List<SupplierEntity>, products: List<Produ
     var quantity by remember { mutableStateOf("1") }
     var unitCost by remember { mutableStateOf("") }
     var note by remember { mutableStateOf("") }
+    var receiptUri by remember { mutableStateOf("") }
+    val context = LocalContext.current
+    val receiptPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri -> if (uri != null) receiptUri = saveReceiptPhoto(context, uri) }
     var selectedDateMillis by remember { mutableStateOf(System.currentTimeMillis()) }
     var showDatePicker by remember { mutableStateOf(false) }
     var supplierMenu by remember { mutableStateOf(false) }
@@ -147,15 +156,26 @@ private fun PurchaseEditor(suppliers: List<SupplierEntity>, products: List<Produ
             OutlinedTextField(unitCost, { unitCost = it.filter(Char::isDigit) }, label = { Text("Harga modal per unit (Rp)") }, singleLine = true)
             Text("Total pembelian: ${total?.let(::supplierRupiah) ?: "—"}", color = SupplierCyan, fontWeight = FontWeight.Bold)
             OutlinedButton(onClick = { showDatePicker = true }, modifier = Modifier.fillMaxWidth()) { Text("Tanggal pembelian: ${SimpleDateFormat("dd MMMM yyyy", Locale("id", "ID")).format(Date(selectedDateMillis))}") }
+            OutlinedButton(onClick = { receiptPicker.launch("image/*") }, modifier = Modifier.fillMaxWidth()) { Text(if (receiptUri.isBlank()) "＋ Foto Nota (wajib)" else "Ganti Foto Nota") }
+            if (receiptUri.isNotBlank()) AsyncImage(model = receiptUri, contentDescription = "Foto nota pembelian", modifier = Modifier.fillMaxWidth().height(150.dp))
             OutlinedTextField(note, { note = it }, label = { Text("Catatan / nomor invoice") })
             error?.let { Text(it, color = Color.Red, fontSize = 11.sp) }
             errorMessage?.let { Text(it, color = Color(0xFFFF7777), fontSize = 11.sp) }
         }
-    }, confirmButton = { TextButton(onClick = { if (supplier == null || product == null || total == null || total <= 0) error = "Supplier, produk, jumlah, dan harga wajib valid." else onSave(StockPurchaseEntity(supplierId = supplierId, productId = productId, quantity = qty!!, unitCost = cost!!, totalCost = total, note = note.trim(), createdAtUtc = selectedDateMillis)) }) { Text("Simpan Pembelian") } }, dismissButton = { TextButton(onClick = onDismiss) { Text("Batal") } })
+    }, confirmButton = { TextButton(onClick = { if (supplier == null || product == null || total == null || total <= 0) error = "Supplier, produk, jumlah, dan harga wajib valid." else if (receiptUri.isBlank()) error = "Foto nota wajib dilampirkan." else onSave(StockPurchaseEntity(supplierId = supplierId, productId = productId, quantity = qty!!, unitCost = cost!!, totalCost = total, note = note.trim(), createdAtUtc = selectedDateMillis, receiptPhotoUri = receiptUri)) }) { Text("Simpan Pembelian") } }, dismissButton = { TextButton(onClick = onDismiss) { Text("Batal") } })
     if (showDatePicker) {
         val pickerState = rememberDatePickerState(initialSelectedDateMillis = selectedDateMillis)
         DatePickerDialog(onDismissRequest = { showDatePicker = false }, confirmButton = { TextButton(onClick = { pickerState.selectedDateMillis?.let { selectedDateMillis = it }; showDatePicker = false }) { Text("Pilih") } }, dismissButton = { TextButton(onClick = { showDatePicker = false }) { Text("Batal") } }) { DatePicker(state = pickerState) }
     }
+}
+
+private fun saveReceiptPhoto(context: android.content.Context, uri: Uri): String {
+    val directory = File(context.filesDir, "receipt_gallery").apply { mkdirs() }
+    val destination = File(directory, "receipt_${System.currentTimeMillis()}.jpg")
+    context.contentResolver.openInputStream(uri)?.use { input ->
+        FileOutputStream(destination).use { output -> input.copyTo(output) }
+    } ?: return ""
+    return destination.absolutePath
 }
 
 private fun supplierRupiah(value: Long): String = NumberFormat.getCurrencyInstance(Locale("id", "ID")).format(value).replace(",00", "")
@@ -178,6 +198,8 @@ fun PurchasingScreen() {
     var costCategory by remember { mutableStateOf("") }
     var costAmount by remember { mutableStateOf("") }
     var costNote by remember { mutableStateOf("") }
+    var costReceiptUri by remember { mutableStateOf("") }
+    val costReceiptPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri -> if (uri != null) costReceiptUri = saveReceiptPhoto(context, uri) }
     var costDateMillis by remember { mutableStateOf(System.currentTimeMillis()) }
     var showCostDatePicker by remember { mutableStateOf(false) }
     var costError by remember { mutableStateOf<String?>(null) }
@@ -211,7 +233,7 @@ fun PurchasingScreen() {
             Text("＋ Pembelian HPP SKU")
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-            OutlinedButton(onClick = { costType = "OPEX Packing"; costCategory = "Bubble wrap"; costAmount = ""; costNote = ""; costDateMillis = System.currentTimeMillis(); costError = null }, modifier = Modifier.weight(1f)) { Text("OPEX Packing") }
+            OutlinedButton(onClick = { costType = "OPEX Packing"; costCategory = "Bubble wrap"; costAmount = ""; costNote = ""; costReceiptUri = ""; costDateMillis = System.currentTimeMillis(); costError = null }, modifier = Modifier.weight(1f)) { Text("OPEX Packing") }
             OutlinedButton(onClick = { costType = "Biaya Operasional Harian"; costCategory = "Transportasi"; costAmount = ""; costNote = ""; costDateMillis = System.currentTimeMillis(); costError = null }, modifier = Modifier.weight(1f)) { Text("Operasional Harian") }
         }
         if (suppliers.isEmpty() || products.isEmpty()) Text("Untuk Pembelian HPP SKU, tambahkan supplier dan produk beserta SKU terlebih dahulu.", color = SupplierMuted, fontSize = 11.sp)
@@ -271,6 +293,8 @@ fun PurchasingScreen() {
                     FilterChip(selected = costCategory == option, onClick = { costCategory = option }, label = { Text(option) })
                 }
                 OutlinedButton(onClick = { showCostDatePicker = true }, modifier = Modifier.fillMaxWidth()) { Text("Tanggal biaya: ${SimpleDateFormat("dd MMMM yyyy", Locale("id", "ID")).format(Date(costDateMillis))}") }
+                OutlinedButton(onClick = { costReceiptPicker.launch("image/*") }, modifier = Modifier.fillMaxWidth()) { Text(if (costReceiptUri.isBlank()) "＋ Foto Nota (wajib)" else "Ganti Foto Nota") }
+                if (costReceiptUri.isNotBlank()) AsyncImage(model = costReceiptUri, contentDescription = "Foto nota biaya", modifier = Modifier.fillMaxWidth().height(150.dp))
                 OutlinedTextField(costAmount, { costAmount = it.filter(Char::isDigit) }, label = { Text("Nominal biaya (Rp)") }, singleLine = true)
                 OutlinedTextField(costNote, { costNote = it }, label = { Text("Keterangan / nomor nota") })
                 costError?.let { Text(it, color = Color(0xFFFF7777), fontSize = 11.sp) }
@@ -280,9 +304,10 @@ fun PurchasingScreen() {
             TextButton(onClick = {
                 val amount = costAmount.toLongOrNull()
                 if (amount == null || amount <= 0 || costCategory.isBlank()) costError = "Pilih jenis biaya dan isi nominal lebih dari nol."
+                else if (costReceiptUri.isBlank()) costError = "Foto nota wajib dilampirkan."
                 else scope.launch {
                     val category = "$costType - $costCategory"
-                    db.businessDao().insertFinanceEntry(FinanceEntryEntity(entryType = "EXPENSE", category = category, amount = amount, note = costNote.trim(), createdAtUtc = costDateMillis))
+                    db.businessDao().insertFinanceEntry(FinanceEntryEntity(entryType = "EXPENSE", category = category, amount = amount, note = costNote.trim(), createdAtUtc = costDateMillis, receiptPhotoUri = costReceiptUri))
                     AuditLogger.record(context, "Purchasing", "", "CREATE", "Mencatat $category sebesar Rp$amount.")
                     costType = null
                     costAmount = ""; costNote = ""; costError = null
