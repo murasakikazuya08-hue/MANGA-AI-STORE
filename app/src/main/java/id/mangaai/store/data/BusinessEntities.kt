@@ -24,5 +24,6 @@ data class FinanceEntryEntity(
     val category: String,
     val amount: Long,
     val note: String = "",
-    val createdAtUtc: Long = System.currentTimeMillis()
+    val createdAtUtc: Long = System.currentTimeMillis(),
+    val receiptPhotoUri: String = ""
 )
