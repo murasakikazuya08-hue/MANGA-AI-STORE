@@ -21,6 +21,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -112,7 +113,10 @@ private fun AddProductDialog(
     val context = LocalContext.current
     var sku by remember { mutableStateOf("") }
     var name by remember { mutableStateOf("") }
-    var category by remember { mutableStateOf("") }
+    var gender by remember { mutableStateOf("MALE") }
+    var productType by remember { mutableStateOf("T-SHIRT") }
+    val productTypes = listOf("T-SHIRT", "POLO", "HOODY", "TAS", "GANTUNGAN KUNCI", "CASING PONSEL", "TOPI")
+    val category = "$gender - $productType"
     var cost by remember { mutableStateOf("") }
     var price by remember { mutableStateOf("") }
     var stock by remember { mutableStateOf("0") }
@@ -150,7 +154,31 @@ private fun AddProductDialog(
                 }
                 OutlinedTextField(sku, { sku = it }, label = { Text("SKU") }, singleLine = true)
                 OutlinedTextField(name, { name = it }, label = { Text("Nama produk") }, singleLine = true)
-                OutlinedTextField(category, { category = it }, label = { Text("Kategori") }, singleLine = true)
+                Text("KATEGORI UTAMA", color = ProductCyan, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf("MALE", "FEMALE").forEach { option ->
+                        FilterChip(
+                            selected = gender == option,
+                            onClick = { gender = option },
+                            label = { Text(option) }
+                        )
+                    }
+                }
+                Text("JENIS PRODUK", color = ProductCyan, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    productTypes.chunked(2).forEach { typeRow ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            typeRow.forEach { option ->
+                                FilterChip(
+                                    selected = productType == option,
+                                    onClick = { productType = option },
+                                    label = { Text(option, fontSize = 11.sp) }
+                                )
+                            }
+                        }
+                    }
+                }
+                Text("Kategori dipilih: $category", color = ProductMuted, fontSize = 12.sp)
                 OutlinedTextField(cost, { cost = it }, label = { Text("Harga modal (Rp)") }, singleLine = true)
                 OutlinedTextField(price, { price = it }, label = { Text("Harga jual (Rp)") }, singleLine = true)
                 OutlinedTextField(stock, { stock = it }, label = { Text("Stok awal") }, singleLine = true)
