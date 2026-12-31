@@ -21,6 +21,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountBalanceWallet
 import androidx.compose.material.icons.filled.Inventory2
+import androidx.compose.material.icons.filled.Warehouse
 import androidx.compose.material.icons.filled.ReceiptLong
 import androidx.compose.material.icons.filled.Storefront
 import androidx.compose.material3.Card
@@ -68,7 +69,7 @@ private fun MangaStoreApp() {
             containerColor = Background,
             bottomBar = {
                 NavigationBar(containerColor = SurfaceDark) {
-                    listOf("Beranda", "Produk", "Pesanan", "Keuangan").forEachIndexed { index, label ->
+                    listOf("Beranda", "Produk", "Stok", "Pesanan", "Keuangan").forEachIndexed { index, label ->
                         NavigationBarItem(
                             selected = selectedTab == index,
                             onClick = { selectedTab = index },
@@ -76,8 +77,9 @@ private fun MangaStoreApp() {
                                 Icon(
                                     imageVector = when (index) {
                                         1 -> Icons.Default.Storefront
-                                        2 -> Icons.Default.ReceiptLong
-                                        3 -> Icons.Default.AccountBalanceWallet
+                                        2 -> Icons.Default.Warehouse
+                                        3 -> Icons.Default.ReceiptLong
+                                        4 -> Icons.Default.AccountBalanceWallet
                                         else -> Icons.Default.Inventory2
                                     },
                                     contentDescription = label
@@ -91,8 +93,9 @@ private fun MangaStoreApp() {
         ) { padding ->
             when (selectedTab) {
                 1 -> ProductScreen()
-                2 -> OrdersScreen()
-                3 -> FinanceScreen()
+                2 -> InventoryScreen()
+                3 -> OrdersScreen()
+                4 -> FinanceScreen()
                 else -> DashboardContent(padding)
             }
         }
@@ -103,7 +106,7 @@ private fun MangaStoreApp() {
 private fun DashboardContent(padding: androidx.compose.foundation.layout.PaddingValues) {
     val menus = listOf(
         DashboardMenu("Produk", "Katalog & harga", Icons.Default.Storefront),
-        DashboardMenu("Inventori", "Stok & gudang", Icons.Default.Inventory2),
+        DashboardMenu("Inventori", "Stok & gudang", Icons.Default.Warehouse),
         DashboardMenu("Pesanan", "Order & pengiriman", Icons.Default.ReceiptLong),
         DashboardMenu("Keuangan", "Pemasukan & biaya", Icons.Default.AccountBalanceWallet)
     )
