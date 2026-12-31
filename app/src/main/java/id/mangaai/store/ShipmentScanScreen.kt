@@ -40,6 +40,12 @@ fun ShipmentScanScreen() {
         Spacer(Modifier.height(16.dp))
         Card(colors = CardDefaults.cardColors(containerColor = ScanSurface), shape = RoundedCornerShape(18.dp)) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text("Scan barcode / QR resi", color = Color.White, fontWeight = FontWeight.SemiBold)
+                CameraBarcodeScanner { detected ->
+                    tracking = detected
+                    message = "Kode terbaca. Periksa nomor resi lalu simpan."
+                }
+                Divider(color = Color(0xFF263648))
                 Text("Input resi manual", color = Color.White, fontWeight = FontWeight.SemiBold)
                 OutlinedTextField(
                     value = tracking, onValueChange = { tracking = it },
