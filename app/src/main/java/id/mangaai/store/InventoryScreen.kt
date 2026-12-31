@@ -15,7 +15,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import id.mangaai.store.data.StockMovementEntity
 import id.mangaai.store.data.StoreDatabase
+import id.mangaai.store.data.WarehouseEntity
 import kotlinx.coroutines.launch
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 private val InventoryBg = Color(0xFF090D14)
 private val InventoryCard = Color(0xFF111925)
@@ -27,43 +31,108 @@ fun InventoryScreen() {
     val context = LocalContext.current
     val db = remember { StoreDatabase.getInstance(context) }
     val products by db.productDao().observeAll().collectAsState(initial = emptyList())
+    val warehouses by db.inventoryDao().observeWarehouses().collectAsState(initial = emptyList())
+    val movements by db.inventoryDao().observeAllMovements().collectAsState(initial = emptyList())
     var selectedProductId by remember { mutableStateOf<Long?>(null) }
     var movementType by remember { mutableStateOf("IN") }
     var quantity by remember { mutableStateOf("1") }
     var note by remember { mutableStateOf("") }
+    var selectedWarehouseId by remember { mutableStateOf<Long?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     var showDialog by remember { mutableStateOf(false) }
+    var showWarehouseDialog by remember { mutableStateOf(false) }
+    var warehouseName by remember { mutableStateOf("") }
+    var warehouseAddress by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
 
     Column(Modifier.fillMaxSize().background(InventoryBg).padding(20.dp)) {
         Text("INVENTORI", color = InventoryBlue, fontSize = 12.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(7.dp))
         Text("Stok & gudang", color = Color.White, fontSize = 27.sp, fontWeight = FontWeight.Bold)
-        Text("Perubahan stok tercatat dalam riwayat.", color = InventoryMuted)
+        Text("Stok, gudang, dan riwayat pergerakan.", color = InventoryMuted)
         Spacer(Modifier.height(16.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             InventoryMetric("Jenis produk", products.size.toString(), Modifier.weight(1f))
             InventoryMetric("Total unit", products.sumOf { it.stock }.toString(), Modifier.weight(1f))
         }
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(18.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text("Gudang", color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
+            TextButton(onClick = { showWarehouseDialog = true }) { Text("+ Tambah Gudang", color = InventoryBlue) }
+        }
+        if (warehouses.isEmpty()) {
+            Text("Belum ada gudang. Pergerakan stok tetap bisa dicatat tanpa memilih gudang.", color = InventoryMuted, fontSize = 12.sp)
+        } else {
+            warehouses.forEach { warehouse ->
+                Card(
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 7.dp),
+                    colors = CardDefaults.cardColors(containerColor = InventoryCard),
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Column(Modifier.padding(12.dp)) {
+                        Text(warehouse.name, color = Color.White, fontWeight = FontWeight.SemiBold)
+                        if (warehouse.address.isNotBlank()) Text(warehouse.address, color = InventoryMuted, fontSize = 12.sp)
+                    }
+                }
+            }
+        }
+        Spacer(Modifier.height(12.dp))
         Text("Daftar stok", color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
         Spacer(Modifier.height(9.dp))
         if (products.isEmpty()) {
             Text("Tambahkan produk terlebih dahulu pada menu Produk.", color = InventoryMuted)
         } else {
-            LazyColumn(verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                items(products, key = { it.id }) { product ->
-                    Card(colors = CardDefaults.cardColors(containerColor = InventoryCard), shape = RoundedCornerShape(14.dp)) {
-                        Row(Modifier.fillMaxWidth().padding(14.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Column(Modifier.weight(1f)) {
-                                Text(product.name, color = Color.White, fontWeight = FontWeight.SemiBold)
-                                Text("SKU: ${product.sku}", color = InventoryMuted, fontSize = 11.sp)
-                            }
-                            Column {
-                                Text("${product.stock} unit", color = if (product.stock <= 5) Color(0xFFFF7777) else InventoryBlue, fontWeight = FontWeight.Bold)
-                                TextButton(onClick = { selectedProductId = product.id; showDialog = true; error = null }) { Text("Ubah stok") }
-                            }
+            products.forEach { product ->
+                Card(
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 9.dp),
+                    colors = CardDefaults.cardColors(containerColor = InventoryCard),
+                    shape = RoundedCornerShape(14.dp)
+                ) {
+                    Row(Modifier.fillMaxWidth().padding(14.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Column(Modifier.weight(1f)) {
+                            Text(product.name, color = Color.White, fontWeight = FontWeight.SemiBold)
+                            Text("SKU: ${product.sku}", color = InventoryMuted, fontSize = 11.sp)
                         }
+                        Column {
+                            Text("${product.stock} unit", color = if (product.stock <= 5) Color(0xFFFF7777) else InventoryBlue, fontWeight = FontWeight.Bold)
+                            TextButton(onClick = {
+                                selectedProductId = product.id
+                                selectedWarehouseId = null
+                                showDialog = true
+                                error = null
+                            }) { Text("Ubah stok") }
+                        }
+                    }
+                }
+            }
+        }
+        Spacer(Modifier.height(14.dp))
+        Text("Riwayat Pergerakan Stok • ${movements.size}", color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
+        Spacer(Modifier.height(8.dp))
+        if (movements.isEmpty()) {
+            Text("Belum ada riwayat pergerakan stok.", color = InventoryMuted, fontSize = 12.sp)
+        } else {
+            movements.take(100).forEach { movement ->
+                Card(
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 7.dp),
+                    colors = CardDefaults.cardColors(containerColor = InventoryCard),
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Column(Modifier.padding(12.dp)) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text(movement.productName, color = Color.White, fontWeight = FontWeight.SemiBold)
+                            Text(
+                                (if (movement.movementType == "IN") "+" else "−") + movement.quantity,
+                                color = if (movement.movementType == "IN") Color(0xFF39D98A) else Color(0xFFFF7777),
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                        Text(
+                            "${if (movement.movementType == "IN") "Stok masuk" else "Stok keluar"} • ${warehouses.firstOrNull { it.id == movement.warehouseId }?.name ?: "Tanpa gudang"}",
+                            color = InventoryMuted, fontSize = 12.sp
+                        )
+                        if (movement.note.isNotBlank()) Text(movement.note, color = InventoryMuted, fontSize = 12.sp)
+                        Text(SimpleDateFormat("dd MMM yyyy, HH:mm", Locale("id", "ID")).format(Date(movement.createdAtUtc)), color = InventoryBlue, fontSize = 11.sp)
                     }
                 }
             }
@@ -82,6 +151,22 @@ fun InventoryScreen() {
                         FilterChip(selected = movementType == "OUT", onClick = { movementType = "OUT" }, label = { Text("Stok keluar") })
                     }
                     OutlinedTextField(quantity, { quantity = it.filter(Char::isDigit) }, label = { Text("Jumlah unit") }, singleLine = true)
+                    Text("Gudang (opsional)", color = InventoryMuted)
+                    var warehouseExpanded by remember { mutableStateOf(false) }
+                    ExposedDropdownMenuBox(expanded = warehouseExpanded, onExpandedChange = { warehouseExpanded = it }) {
+                        OutlinedTextField(
+                            value = warehouses.firstOrNull { it.id == selectedWarehouseId }?.name ?: "Tanpa gudang",
+                            onValueChange = {}, readOnly = true,
+                            modifier = Modifier.menuAnchor().fillMaxWidth(),
+                            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = warehouseExpanded) }
+                        )
+                        ExposedDropdownMenu(expanded = warehouseExpanded, onDismissRequest = { warehouseExpanded = false }) {
+                            DropdownMenuItem(text = { Text("Tanpa gudang") }, onClick = { selectedWarehouseId = null; warehouseExpanded = false })
+                            warehouses.forEach { warehouse ->
+                                DropdownMenuItem(text = { Text(warehouse.name) }, onClick = { selectedWarehouseId = warehouse.id; warehouseExpanded = false })
+                            }
+                        }
+                    }
                     OutlinedTextField(note, { note = it }, label = { Text("Catatan (opsional)") })
                     error?.let { Text(it, color = Color.Red, fontSize = 12.sp) }
                 }
@@ -96,13 +181,20 @@ fun InventoryScreen() {
                         scope.launch {
                             try {
                                 val saved = db.inventoryDao().recordMovement(
-                                    StockMovementEntity(productId = productId, warehouseId = null, movementType = movementType, quantity = qty, note = note.trim())
+                                    StockMovementEntity(
+                                        productId = productId,
+                                        warehouseId = selectedWarehouseId,
+                                        movementType = movementType,
+                                        quantity = qty,
+                                        note = note.trim()
+                                    )
                                 )
                                 if (saved) {
-                                    showDialog = false; quantity = "1"; note = ""; error = null
-                                } else {
-                                    error = "Stok tidak cukup untuk pengeluaran."
-                                }
+                                    showDialog = false
+                                    quantity = "1"
+                                    note = ""
+                                    error = null
+                                } else error = "Stok tidak cukup untuk pengeluaran."
                             } catch (e: IllegalArgumentException) {
                                 error = e.message ?: "Data stok tidak valid."
                             }
@@ -111,6 +203,31 @@ fun InventoryScreen() {
                 }) { Text("Simpan") }
             },
             dismissButton = { TextButton(onClick = { showDialog = false }) { Text("Batal") } }
+        )
+    }
+
+    if (showWarehouseDialog) {
+        AlertDialog(
+            onDismissRequest = { showWarehouseDialog = false },
+            title = { Text("Tambah Gudang") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(warehouseName, { warehouseName = it }, label = { Text("Nama gudang") }, singleLine = true)
+                    OutlinedTextField(warehouseAddress, { warehouseAddress = it }, label = { Text("Alamat / lokasi (opsional)") })
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    if (warehouseName.isBlank()) return@TextButton
+                    scope.launch {
+                        db.inventoryDao().insertWarehouse(WarehouseEntity(name = warehouseName.trim(), address = warehouseAddress.trim()))
+                        warehouseName = ""
+                        warehouseAddress = ""
+                        showWarehouseDialog = false
+                    }
+                }) { Text("Simpan") }
+            },
+            dismissButton = { TextButton(onClick = { showWarehouseDialog = false }) { Text("Batal") } }
         )
     }
 }
