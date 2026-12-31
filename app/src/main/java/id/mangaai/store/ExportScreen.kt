@@ -34,7 +34,8 @@ fun ExportScreen() {
         ExportOption("inventory", "Laporan Inventori", "Daftar produk, SKU, harga, stok, dan riwayat pergerakan.", "Inventori"),
         ExportOption("orders", "Laporan Pesanan", "Nomor pesanan, pelanggan, marketplace, nominal, dan status.", "Pesanan"),
         ExportOption("receipts", "Arsip Resi", "Nomor resi, marketplace, kurir, sumber scan, dan pesanan terkait.", "Arsip_Resi"),
-        ExportOption("marketplace", "Laporan Marketplace", "Status listing produk Shopee dan TikTok Shop.", "Marketplace")
+        ExportOption("marketplace", "Laporan Marketplace", "Status listing produk Shopee dan TikTok Shop.", "Marketplace"),
+        ExportOption("purchases", "Laporan Pembelian Stok", "Riwayat supplier, produk, jumlah, harga modal, dan total pembelian.", "Pembelian_Stok")
     )
     var pending by remember { mutableStateOf<ExportOption?>(null) }
     var message by remember { mutableStateOf("Pilih laporan untuk membuat file Excel (.xlsx).") }
@@ -85,7 +86,7 @@ fun ExportScreen() {
                                 }
                             }
                         }
-                        else -> {
+                        "marketplace" -> {
                             val products = db.inventoryDao().getAllProductsForExport().associateBy { it.id }
                             buildList {
                                 add(listOf("ID", "SKU", "Produk", "Marketplace", "Status", "URL Listing", "Catatan", "Diperbarui (UTC)"))
@@ -93,6 +94,12 @@ fun ExportScreen() {
                                     val product = products[listing.productId]
                                     add(listOf(listing.id, product?.sku ?: "", product?.name ?: "Produk dihapus", listing.marketplace, listing.status, listing.listingUrl, listing.note, dateText(listing.updatedAtUtc)))
                                 }
+                            }
+                        }
+                        else -> buildList {
+                            add(listOf("ID", "Supplier", "Produk", "Jumlah", "Harga Modal / Unit", "Total (IDR)", "Catatan", "Waktu (UTC)"))
+                            db.supplierDao().getPurchasesForExport().forEach { purchase ->
+                                add(listOf(purchase.id, purchase.supplierName, purchase.productName, purchase.quantity, purchase.unitCost, purchase.totalCost, purchase.note, dateText(purchase.createdAtUtc)))
                             }
                         }
                     }
