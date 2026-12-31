@@ -17,8 +17,6 @@ data class StockMovementWithProduct(
     val productName: String
 )
 
-
-
 @Dao
 interface InventoryDao {
     @Insert
@@ -31,6 +29,9 @@ interface InventoryDao {
     fun observeWarehouses(): Flow<List<WarehouseEntity>>
 
     @Query("SELECT stock_movements.id, stock_movements.productId, stock_movements.warehouseId, stock_movements.movementType, stock_movements.quantity, stock_movements.note, stock_movements.createdAtUtc, products.name AS productName FROM stock_movements INNER JOIN products ON products.id = stock_movements.productId ORDER BY stock_movements.createdAtUtc DESC")
+    suspend fun getAllMovementsForExport(): List<StockMovementWithProduct>
+
+    @Query("SELECT stock_movements.id, stock_movements.productId, stock_movements.warehouseId, stock_movements.movementType, stock_movements.quantity, stock_movements.note, stock_movements.createdAtUtc, products.name AS productName FROM stock_movements INNER JOIN products ON products.id = stock_movements.productId ORDER BY stock_movements.createdAtUtc DESC")
     fun observeAllMovements(): Flow<List<StockMovementWithProduct>>
 
     @Insert
@@ -41,6 +42,9 @@ interface InventoryDao {
 
     @Query("SELECT COALESCE(SUM(CASE WHEN movementType = 'IN' THEN quantity ELSE -quantity END), 0) FROM stock_movements WHERE productId = :productId")
     fun observeNetMovement(productId: Long): Flow<Int>
+
+    @Query("SELECT * FROM products ORDER BY name COLLATE NOCASE")
+    suspend fun getAllProductsForExport(): List<ProductEntity>
 
     @Query("SELECT * FROM products ORDER BY name COLLATE NOCASE")
     fun observeProducts(): Flow<List<ProductEntity>>
