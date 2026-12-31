@@ -39,6 +39,7 @@ import androidx.compose.material3.NavigationDrawerItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -76,6 +77,7 @@ class MainActivity : ComponentActivity() {
 
 private data class DashboardMenu(val title: String, val subtitle: String, val icon: ImageVector, val destination: Int)
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun MangaStoreApp() {
     var selectedTab by remember { mutableIntStateOf(0) }
