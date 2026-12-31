@@ -12,5 +12,6 @@ data class ProductEntity(
     val costPrice: Long,
     val sellingPrice: Long,
     val stock: Int,
-    val createdAtUtc: Long = System.currentTimeMillis()
+    val createdAtUtc: Long = System.currentTimeMillis(),
+    val photoUri: String? = null
 )
