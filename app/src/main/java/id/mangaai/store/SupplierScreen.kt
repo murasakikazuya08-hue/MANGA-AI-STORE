@@ -115,7 +115,6 @@ private fun SupplierEditor(onDismiss: () -> Unit, onSave: (SupplierEntity) -> Un
     }, confirmButton = { TextButton(onClick = { if (name.isBlank()) error = "Nama supplier wajib diisi." else onSave(SupplierEntity(name = name.trim(), contactPerson = contact.trim(), phone = phone.trim(), address = address.trim(), note = note.trim())) }) { Text("Simpan") } }, dismissButton = { TextButton(onClick = onDismiss) { Text("Batal") } })
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 @OptIn(ExperimentalMaterial3Api::class)
 private fun PurchaseEditor(suppliers: List<SupplierEntity>, products: List<ProductEntity>, errorMessage: String?, onDismiss: () -> Unit, onSave: (StockPurchaseEntity) -> Unit) {
