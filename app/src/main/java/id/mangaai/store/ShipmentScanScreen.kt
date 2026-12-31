@@ -50,12 +50,32 @@ fun ShipmentScanScreen() {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("Scan barcode / QR resi", color = Color.White, fontWeight = FontWeight.SemiBold)
                 CameraBarcodeScanner { detected ->
-                    tracking = detected
-                    scanSource = "CAMERA"
-                    message = "Kode terbaca. Periksa nomor resi lalu simpan."
+                    val value = detected.trim()
+                    if (value.isNotBlank() && value != tracking) {
+                        tracking = value
+                        scanSource = "CAMERA"
+                        val detectedCarrier = detectCarrier(value)
+                        carrier = detectedCarrier.orEmpty()
+                        scope.launch {
+                            val id = db.shipmentScanDao().insert(
+                                ShipmentScanEntity(
+                                    trackingNumber = value,
+                                    marketplace = marketplace,
+                                    carrier = detectedCarrier.orEmpty(),
+                                    scanSource = "CAMERA"
+                                )
+                            )
+                            message = when {
+                                id == -1L -> "Resi $value sudah pernah tercatat."
+                                detectedCarrier != null -> "Resi otomatis tersimpan • $detectedCarrier"
+                                else -> "Resi tersimpan. Ekspedisi belum dikenali, silakan pilih manual."
+                            }
+                            if (id != -1L) AuditLogger.record(context, "Resi", id.toString(), "CREATE", "Scan otomatis resi $value; ekspedisi ${detectedCarrier ?: "belum dikenali"}.")
+                        }
+                    }
                 }
                 Divider(color = Color(0xFF263648))
-                Text("Input resi manual", color = Color.White, fontWeight = FontWeight.SemiBold)
+                Text("Input resi manual (cadangan)", color = Color.White, fontWeight = FontWeight.SemiBold)
                 OutlinedTextField(
                     value = tracking, onValueChange = { tracking = it; scanSource = "MANUAL" },
                     label = { Text("Nomor resi / tracking number") },
@@ -63,7 +83,7 @@ fun ShipmentScanScreen() {
                 )
                 OutlinedTextField(
                     value = carrier, onValueChange = { carrier = it },
-                    label = { Text("Kurir (opsional)") },
+                    label = { Text("Ekspedisi (otomatis terdeteksi; bisa dikoreksi)") },
                     modifier = Modifier.fillMaxWidth(), singleLine = true
                 )
                 Text("Marketplace", color = Color(0xFF91A4B8))
