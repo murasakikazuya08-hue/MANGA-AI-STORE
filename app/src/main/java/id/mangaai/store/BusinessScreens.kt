@@ -237,7 +237,14 @@ fun FinanceScreen() {
                         scope.launch {
                             dao.insertFinanceEntry(FinanceEntryEntity(entryType = type, category = category, amount = value, note = note.trim()))
                             AuditLogger.record(context, "Keuangan", "", "CREATE", "Mencatat $type kategori $category sebesar Rp$value.")
-                            category = "Penjualan"; amount = ""; note = ""; showAdd = false
+                            category = when (type) {
+                                "CAPITAL" -> "Modal Awal"
+                                "EXPENSE" -> "Biaya Operasional"
+                                else -> "Penjualan"
+                            }
+                            amount = ""
+                            note = ""
+                            showAdd = false
                         }
                     }
                 }) { Text("Simpan") }
