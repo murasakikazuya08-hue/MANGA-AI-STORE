@@ -38,6 +38,8 @@ fun OrdersScreen() {
     var customer by remember { mutableStateOf("") }
     var marketplace by remember { mutableStateOf("Shopee") }
     var amount by remember { mutableStateOf("") }
+    var editingOrder by remember { mutableStateOf<OrderEntity?>(null) }
+    var statusKind by remember { mutableStateOf("SHIPPING") }
     val scope = rememberCoroutineScope()
 
     Column(Modifier.fillMaxSize().background(PageBg).padding(20.dp)) {
@@ -64,11 +66,39 @@ fun OrdersScreen() {
                             Text(order.customerName, color = Color.White)
                             Text("${order.marketplace} • ${rupiah(order.totalAmount)}", color = SubtleText, fontSize = 12.sp)
                             Text("Pengiriman: ${order.shippingStatus}  |  Pembayaran: ${order.paymentStatus}", color = Color(0xFF39D98A), fontSize = 11.sp)
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                TextButton(onClick = { editingOrder = order; statusKind = "SHIPPING" }) { Text("Status kirim") }
+                                TextButton(onClick = { editingOrder = order; statusKind = "PAYMENT" }) { Text("Status bayar") }
+                            }
                         }
                     }
                 }
             }
         }
+    }
+
+    editingOrder?.let { order ->
+        val choices = if (statusKind == "SHIPPING")
+            listOf("PENDING", "PROCESSING", "SHIPPED", "DELIVERED", "CANCELLED")
+        else listOf("UNPAID", "PAID", "REFUNDED")
+        AlertDialog(
+            onDismissRequest = { editingOrder = null },
+            title = { Text(if (statusKind == "SHIPPING") "Status pengiriman" else "Status pembayaran") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    choices.forEach { choice ->
+                        TextButton(onClick = {
+                            scope.launch {
+                                if (statusKind == "SHIPPING") dao.updateShippingStatus(order.id, choice)
+                                else dao.updatePaymentStatus(order.id, choice)
+                                editingOrder = null
+                            }
+                        }, modifier = Modifier.fillMaxWidth()) { Text(choice, modifier = Modifier.fillMaxWidth()) }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { editingOrder = null }) { Text("Tutup") } }
+        )
     }
 
     if (showAdd) {
