@@ -13,6 +13,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import id.mangaai.store.data.OrderEntity
 import id.mangaai.store.data.ShipmentScanEntity
 import id.mangaai.store.data.StoreDatabase
 import kotlinx.coroutines.launch
@@ -32,7 +33,10 @@ fun ShipmentScanScreen() {
     var tracking by remember { mutableStateOf("") }
     var carrier by remember { mutableStateOf("") }
     var marketplace by remember { mutableStateOf("Shopee") }
+    var scanSource by remember { mutableStateOf("MANUAL") }
     var message by remember { mutableStateOf<String?>(null) }
+    var matchingScan by remember { mutableStateOf<ShipmentScanEntity?>(null) }
+    var orders by remember { mutableStateOf<List<OrderEntity>>(emptyList()) }
 
     Column(Modifier.fillMaxSize().background(Color(0xFF090D14)).padding(18.dp)) {
         Text("Scanner Resi", color = ScanCyan, fontSize = 13.sp, fontWeight = FontWeight.Bold)
@@ -43,12 +47,13 @@ fun ShipmentScanScreen() {
                 Text("Scan barcode / QR resi", color = Color.White, fontWeight = FontWeight.SemiBold)
                 CameraBarcodeScanner { detected ->
                     tracking = detected
+                    scanSource = "CAMERA"
                     message = "Kode terbaca. Periksa nomor resi lalu simpan."
                 }
                 Divider(color = Color(0xFF263648))
                 Text("Input resi manual", color = Color.White, fontWeight = FontWeight.SemiBold)
                 OutlinedTextField(
-                    value = tracking, onValueChange = { tracking = it },
+                    value = tracking, onValueChange = { tracking = it; scanSource = "MANUAL" },
                     label = { Text("Nomor resi / tracking number") },
                     modifier = Modifier.fillMaxWidth(), singleLine = true
                 )
@@ -75,11 +80,11 @@ fun ShipmentScanScreen() {
                                         trackingNumber = value,
                                         marketplace = marketplace,
                                         carrier = carrier.trim(),
-                                        scanSource = "MANUAL"
+                                        scanSource = scanSource
                                     )
                                 )
                                 message = if (id == -1L) "Resi sudah pernah dicatat (duplikat)." else "Resi berhasil disimpan ke arsip."
-                                if (id != -1L) { tracking = ""; carrier = "" }
+                                if (id != -1L) { tracking = ""; carrier = ""; scanSource = "MANUAL" }
                             }
                         }
                     },
@@ -93,19 +98,64 @@ fun ShipmentScanScreen() {
         Spacer(Modifier.height(8.dp))
         LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items(scans, key = { it.id }) { scan ->
+                val linkedOrder = orders.firstOrNull { it.id == scan.orderId }
                 Card(colors = CardDefaults.cardColors(containerColor = ScanSurface), shape = RoundedCornerShape(14.dp)) {
-                    Row(Modifier.fillMaxWidth().padding(13.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Column(Modifier.weight(1f)) {
-                            Text(scan.trackingNumber, color = Color.White, fontWeight = FontWeight.SemiBold)
-                            Text("${scan.marketplace} • ${scan.carrier.ifBlank { "Kurir belum diisi" }}", color = Color(0xFF91A4B8), fontSize = 12.sp)
-                            Text(SimpleDateFormat("dd MMM yyyy, HH:mm", Locale("id", "ID")).format(Date(scan.createdAtUtc)), color = ScanCyan, fontSize = 11.sp)
-                        }
-                        TextButton(onClick = { scope.launch { db.shipmentScanDao().delete(scan.id) } }) {
-                            Text("Hapus", color = Color(0xFFFF6B6B))
+                    Column(Modifier.fillMaxWidth().padding(13.dp)) {
+                        Text(scan.trackingNumber, color = Color.White, fontWeight = FontWeight.SemiBold)
+                        Text("${scan.marketplace} • ${scan.carrier.ifBlank { "Kurir belum diisi" }} • ${scan.scanSource}", color = Color(0xFF91A4B8), fontSize = 12.sp)
+                        Text(SimpleDateFormat("dd MMM yyyy, HH:mm", Locale("id", "ID")).format(Date(scan.createdAtUtc)), color = ScanCyan, fontSize = 11.sp)
+                        Text(
+                            linkedOrder?.let { "Terhubung ke pesanan: ${it.orderNumber} — ${it.customerName}" } ?: "Belum terhubung ke pesanan",
+                            color = if (linkedOrder == null) Color(0xFFFFC66D) else Color(0xFF39D98A),
+                            fontSize = 12.sp
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            TextButton(onClick = {
+                                scope.launch {
+                                    orders = db.businessDao().getOrdersForMatching()
+                                    matchingScan = scan
+                                }
+                            }) { Text(if (scan.orderId == null) "Hubungkan Pesanan" else "Ubah Pesanan", color = ScanCyan) }
+                            TextButton(onClick = { scope.launch { db.shipmentScanDao().delete(scan.id) } }) {
+                                Text("Hapus", color = Color(0xFFFF6B6B))
+                            }
                         }
                     }
                 }
             }
         }
+    }
+
+    matchingScan?.let { scan ->
+        AlertDialog(
+            onDismissRequest = { matchingScan = null },
+            title = { Text("Pilih Pesanan") },
+            text = {
+                if (orders.isEmpty()) {
+                    Text("Belum ada pesanan. Tambahkan pesanan terlebih dahulu di menu Pesanan.")
+                } else {
+                    LazyColumn(modifier = Modifier.heightIn(max = 360.dp)) {
+                        items(orders, key = { it.id }) { order ->
+                            TextButton(
+                                onClick = {
+                                    scope.launch {
+                                        db.shipmentScanDao().linkOrder(scan.id, order.id)
+                                        message = "Resi berhasil dihubungkan ke pesanan ${order.orderNumber}."
+                                        matchingScan = null
+                                    }
+                                },
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Column(Modifier.fillMaxWidth()) {
+                                    Text(order.orderNumber, color = ScanCyan, fontWeight = FontWeight.SemiBold)
+                                    Text("${order.customerName} • ${order.marketplace}", color = Color.White, fontSize = 12.sp)
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { matchingScan = null }) { Text("Tutup") } }
+        )
     }
 }
