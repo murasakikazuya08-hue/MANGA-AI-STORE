@@ -31,7 +31,6 @@ abstract class StoreDatabase : RoomDatabase() {
                     StoreDatabase::class.java,
                     "manga_ai_store.db"
                 )
-                    .fallbackToDestructiveMigration()
                     .build()
                     .also { INSTANCE = it }
             }
