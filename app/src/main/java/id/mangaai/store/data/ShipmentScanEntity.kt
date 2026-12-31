@@ -33,6 +33,9 @@ interface ShipmentScanDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insert(scan: ShipmentScanEntity): Long
 
+    @Query("UPDATE shipment_scans SET orderId = :orderId WHERE id = :scanId")
+    suspend fun linkOrder(scanId: Long, orderId: Long): Int
+
     @Query("DELETE FROM shipment_scans WHERE id = :id")
     suspend fun delete(id: Long)
 }
