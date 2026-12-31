@@ -38,6 +38,7 @@ fun OrdersScreen() {
     var customer by remember { mutableStateOf("") }
     var marketplace by remember { mutableStateOf("Shopee") }
     var amount by remember { mutableStateOf("") }
+    var orderError by remember { mutableStateOf("") }
     var editingOrder by remember { mutableStateOf<OrderEntity?>(null) }
     var statusKind by remember { mutableStateOf("SHIPPING") }
     val scope = rememberCoroutineScope()
@@ -51,7 +52,7 @@ fun OrdersScreen() {
             MetricCard("Menunggu proses", orders.count { it.shippingStatus == "PENDING" }.toString(), Modifier.weight(1f))
         }
         Spacer(Modifier.height(14.dp))
-        Button(onClick = { showAdd = true }, colors = ButtonDefaults.buttonColors(containerColor = AccentBlue, contentColor = PageBg)) {
+        Button(onClick = { orderError = ""; showAdd = true }, colors = ButtonDefaults.buttonColors(containerColor = AccentBlue, contentColor = PageBg)) {
             Text("Tambah pesanan")
         }
         Spacer(Modifier.height(12.dp))
@@ -112,16 +113,25 @@ fun OrdersScreen() {
                     OutlinedTextField(customer, { customer = it }, label = { Text("Nama pelanggan") }, singleLine = true)
                     OutlinedTextField(marketplace, { marketplace = it }, label = { Text("Marketplace") }, singleLine = true)
                     OutlinedTextField(amount, { amount = it.filter(Char::isDigit) }, label = { Text("Total (Rupiah)") }, singleLine = true)
+                    if (orderError.isNotBlank()) Text(orderError, color = Color(0xFFFF6B6B), fontSize = 12.sp)
                 }
             },
             confirmButton = {
                 TextButton(onClick = {
                     val total = amount.toLongOrNull()
-                    if (number.isNotBlank() && customer.isNotBlank() && total != null && total >= 0) {
-                        scope.launch {
-                            dao.insertOrder(OrderEntity(orderNumber = number.trim(), customerName = customer.trim(), marketplace = marketplace.trim().ifBlank { "Manual" }, totalAmount = total))
-                            AuditLogger.record(context, "Pesanan", number.trim(), "CREATE", "Menambahkan pesanan ${number.trim()} untuk ${customer.trim()}.")
-                            number = ""; customer = ""; amount = ""; showAdd = false
+                    when {
+                        number.isBlank() -> orderError = "Nomor pesanan wajib diisi."
+                        customer.isBlank() -> orderError = "Nama pelanggan wajib diisi."
+                        total == null || total < 0 -> orderError = "Nominal pesanan tidak valid."
+                        else -> scope.launch {
+                            val normalizedNumber = number.trim()
+                            if (dao.countOrdersWithNumber(normalizedNumber) > 0) {
+                                orderError = "Nomor pesanan sudah pernah dicatat."
+                            } else {
+                                dao.insertOrder(OrderEntity(orderNumber = normalizedNumber, customerName = customer.trim(), marketplace = marketplace.trim().ifBlank { "Manual" }, totalAmount = total))
+                                AuditLogger.record(context, "Pesanan", normalizedNumber, "CREATE", "Menambahkan pesanan $normalizedNumber untuk ${customer.trim()}.")
+                                number = ""; customer = ""; amount = ""; orderError = ""; showAdd = false
+                            }
                         }
                     }
                 }) { Text("Simpan") }
