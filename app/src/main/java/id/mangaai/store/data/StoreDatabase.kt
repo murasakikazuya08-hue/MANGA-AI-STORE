@@ -15,9 +15,11 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         OrderEntity::class,
         FinanceEntryEntity::class,
         ShipmentScanEntity::class,
-        MarketplaceListingEntity::class
+        MarketplaceListingEntity::class,
+        SupplierEntity::class,
+        StockPurchaseEntity::class
     ],
-    version = 5,
+    version = 6,
     exportSchema = false
 )
 abstract class StoreDatabase : RoomDatabase() {
@@ -26,6 +28,7 @@ abstract class StoreDatabase : RoomDatabase() {
     abstract fun businessDao(): BusinessDao
     abstract fun shipmentScanDao(): ShipmentScanDao
     abstract fun marketplaceListingDao(): MarketplaceListingDao
+    abstract fun supplierDao(): SupplierDao
 
     companion object {
         private val MIGRATION_3_4 = object : Migration(3, 4) {
@@ -44,6 +47,17 @@ abstract class StoreDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_5_6 = object : Migration(5, 6) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("CREATE TABLE IF NOT EXISTS suppliers (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, name TEXT NOT NULL, contactPerson TEXT NOT NULL, phone TEXT NOT NULL, address TEXT NOT NULL, note TEXT NOT NULL, createdAtUtc INTEGER NOT NULL)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_suppliers_name ON suppliers(name)")
+                db.execSQL("CREATE TABLE IF NOT EXISTS stock_purchases (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, supplierId INTEGER NOT NULL, productId INTEGER NOT NULL, quantity INTEGER NOT NULL, unitCost INTEGER NOT NULL, totalCost INTEGER NOT NULL, note TEXT NOT NULL, createdAtUtc INTEGER NOT NULL)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_stock_purchases_supplierId ON stock_purchases(supplierId)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_stock_purchases_productId ON stock_purchases(productId)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_stock_purchases_createdAtUtc ON stock_purchases(createdAtUtc)")
+            }
+        }
+
         @Volatile private var INSTANCE: StoreDatabase? = null
 
         fun getInstance(context: Context): StoreDatabase =
@@ -53,7 +67,7 @@ abstract class StoreDatabase : RoomDatabase() {
                     StoreDatabase::class.java,
                     "manga_ai_store.db"
                 )
-                    .addMigrations(MIGRATION_3_4, MIGRATION_4_5)
+                    .addMigrations(MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
                     .build()
                     .also { INSTANCE = it }
             }
