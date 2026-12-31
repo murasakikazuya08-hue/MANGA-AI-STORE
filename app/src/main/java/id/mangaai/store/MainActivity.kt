@@ -133,17 +133,19 @@ private fun MangaStoreApp() {
                     )
                 }
             ) { padding ->
-                when (selectedTab) {
-                    1 -> ProductScreen()
-                    2 -> InventoryScreen()
-                    3 -> OrdersScreen()
-                    4 -> FinanceScreen()
-                    5 -> ShipmentScanScreen()
-                    6 -> MarketplaceScreen()
-                    7 -> SupplierScreen()
-                    8 -> ExportScreen()
-                    9 -> AuditLogScreen()
-                    else -> DashboardContent(padding) { selectedTab = it }
+                Box(Modifier.fillMaxSize().padding(padding)) {
+                    when (selectedTab) {
+                        1 -> ProductScreen()
+                        2 -> InventoryScreen()
+                        3 -> OrdersScreen()
+                        4 -> FinanceScreen()
+                        5 -> ShipmentScanScreen()
+                        6 -> MarketplaceScreen()
+                        7 -> SupplierScreen()
+                        8 -> ExportScreen()
+                        9 -> AuditLogScreen()
+                        else -> DashboardContent(androidx.compose.foundation.layout.PaddingValues(0.dp)) { selectedTab = it }
+                    }
                 }
             }
         }
