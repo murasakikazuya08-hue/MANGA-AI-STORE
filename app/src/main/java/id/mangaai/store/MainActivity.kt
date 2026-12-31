@@ -91,8 +91,8 @@ private fun MangaStoreApp() {
         ) { padding ->
             when (selectedTab) {
                 1 -> ProductScreen()
-                2 -> PlaceholderScreen("Pesanan", "Modul pesanan sedang disiapkan.")
-                3 -> PlaceholderScreen("Keuangan", "Modul keuangan sedang disiapkan.")
+                2 -> OrdersScreen()
+                3 -> FinanceScreen()
                 else -> DashboardContent(padding)
             }
         }
