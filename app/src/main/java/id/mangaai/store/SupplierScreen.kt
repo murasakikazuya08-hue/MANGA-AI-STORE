@@ -212,7 +212,7 @@ fun PurchasingScreen() {
                 Card(colors = CardDefaults.cardColors(containerColor = SupplierCard), shape = RoundedCornerShape(13.dp)) {
                     Column(Modifier.fillMaxWidth().padding(13.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                         Text(purchase.productName, color = Color.White, fontWeight = FontWeight.SemiBold)
-                        Text("Supplier ID: ${purchase.supplierId} • ${purchase.quantity} unit", color = SupplierMuted, fontSize = 11.sp)
+                        Text("Supplier: ${purchase.supplierName} • ${purchase.quantity} unit", color = SupplierMuted, fontSize = 11.sp)
                         Text("HPP/unit: ${supplierRupiah(purchase.unitCost)}", color = SupplierMuted, fontSize = 11.sp)
                         Text("Total pembelian: ${supplierRupiah(purchase.totalCost)}", color = SupplierCyan, fontWeight = FontWeight.Bold)
                         Text(SimpleDateFormat("dd MMM yyyy, HH:mm", Locale("id", "ID")).format(Date(purchase.createdAtUtc)), color = SupplierMuted, fontSize = 10.sp)
