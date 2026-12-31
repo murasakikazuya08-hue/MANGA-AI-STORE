@@ -7,7 +7,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -22,8 +21,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountBalanceWallet
 import androidx.compose.material.icons.filled.Inventory2
-import androidx.compose.material.icons.filled.LocalShipping
-import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.ReceiptLong
 import androidx.compose.material.icons.filled.Storefront
 import androidx.compose.material3.Card
@@ -57,32 +54,15 @@ private val Green = Color(0xFF39D98A)
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent {
-            MaterialTheme {
-                MangaStoreApp()
-            }
-        }
+        setContent { MaterialTheme { MangaStoreApp() } }
     }
 }
 
-private data class DashboardMenu(
-    val title: String,
-    val subtitle: String,
-    val icon: ImageVector
-)
+private data class DashboardMenu(val title: String, val subtitle: String, val icon: ImageVector)
 
 @Composable
 private fun MangaStoreApp() {
     var selectedTab by remember { mutableIntStateOf(0) }
-    val menus = listOf(
-        DashboardMenu("Produk", "Katalog & harga", Icons.Default.Storefront),
-        DashboardMenu("Inventori", "Stok & gudang", Icons.Default.Inventory2),
-        DashboardMenu("Pesanan", "Order & pengiriman", Icons.Default.ReceiptLong),
-        DashboardMenu("Keuangan", "Pemasukan & biaya", Icons.Default.AccountBalanceWallet),
-        DashboardMenu("Pengiriman", "Scan resi", Icons.Default.LocalShipping),
-        DashboardMenu("Lainnya", "Laporan & pengaturan", Icons.Default.MoreHoriz)
-    )
-
     Surface(modifier = Modifier.fillMaxSize(), color = Background) {
         Scaffold(
             containerColor = Background,
@@ -109,21 +89,26 @@ private fun MangaStoreApp() {
                 }
             }
         ) { padding ->
-            DashboardContent(padding, menus)
+            when (selectedTab) {
+                1 -> ProductScreen()
+                2 -> PlaceholderScreen("Pesanan", "Modul pesanan sedang disiapkan.")
+                3 -> PlaceholderScreen("Keuangan", "Modul keuangan sedang disiapkan.")
+                else -> DashboardContent(padding)
+            }
         }
     }
 }
 
 @Composable
-private fun DashboardContent(
-    padding: PaddingValues,
-    menus: List<DashboardMenu>
-) {
+private fun DashboardContent(padding: androidx.compose.foundation.layout.PaddingValues) {
+    val menus = listOf(
+        DashboardMenu("Produk", "Katalog & harga", Icons.Default.Storefront),
+        DashboardMenu("Inventori", "Stok & gudang", Icons.Default.Inventory2),
+        DashboardMenu("Pesanan", "Order & pengiriman", Icons.Default.ReceiptLong),
+        DashboardMenu("Keuangan", "Pemasukan & biaya", Icons.Default.AccountBalanceWallet)
+    )
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Background)
-            .padding(padding)
+        modifier = Modifier.fillMaxSize().background(Background).padding(padding)
             .padding(horizontal = 20.dp, vertical = 18.dp)
     ) {
         Text("MANGA AI STORE", color = Cyan, fontSize = 13.sp, fontWeight = FontWeight.Bold)
@@ -131,9 +116,8 @@ private fun DashboardContent(
         Text("Dashboard", color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.Bold)
         Text("Ringkasan toko hari ini", color = Muted, fontSize = 13.sp)
         Spacer(Modifier.height(22.dp))
-
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            SummaryCard("Total Produk", "0", "Produk terdaftar", Modifier.weight(1f))
+            SummaryCard("Total Produk", "—", "Data lokal", Modifier.weight(1f))
             SummaryCard("Pesanan", "0", "Perlu diproses", Modifier.weight(1f))
         }
         Spacer(Modifier.height(12.dp))
@@ -141,35 +125,30 @@ private fun DashboardContent(
             SummaryCard("Stok Menipis", "0", "Perlu diperiksa", Modifier.weight(1f))
             SummaryCard("Penjualan", "Rp0", "Hari ini", Modifier.weight(1f))
         }
-
         Spacer(Modifier.height(24.dp))
         Text("Menu utama", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
         Spacer(Modifier.height(12.dp))
-
         LazyVerticalGrid(
             columns = GridCells.Fixed(2),
             verticalArrangement = Arrangement.spacedBy(12.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            items(menus) { menu ->
-                MenuCard(menu)
-            }
-        }
+        ) { items(menus) { MenuCard(it) } }
     }
 }
 
 @Composable
-private fun SummaryCard(
-    title: String,
-    value: String,
-    caption: String,
-    modifier: Modifier = Modifier
-) {
-    Card(
-        modifier = modifier,
-        shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = SurfaceDark)
-    ) {
+private fun PlaceholderScreen(title: String, description: String) {
+    Column(Modifier.fillMaxSize().background(Background).padding(22.dp)) {
+        Text(title, color = Color.White, fontSize = 27.sp, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.height(8.dp))
+        Text(description, color = Muted)
+    }
+}
+
+@Composable
+private fun SummaryCard(title: String, value: String, caption: String, modifier: Modifier = Modifier) {
+    Card(modifier = modifier, shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(containerColor = SurfaceDark)) {
         Column(Modifier.padding(15.dp)) {
             Text(title, color = Muted, fontSize = 11.sp)
             Spacer(Modifier.height(9.dp))
@@ -182,20 +161,12 @@ private fun SummaryCard(
 
 @Composable
 private fun MenuCard(menu: DashboardMenu) {
-    Card(
-        shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = SurfaceDark)
-    ) {
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
+    Card(shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = SurfaceDark)) {
+        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Box(
                 modifier = Modifier.size(42.dp).background(Cyan.copy(alpha = 0.13f), RoundedCornerShape(13.dp)),
                 contentAlignment = Alignment.Center
-            ) {
-                Icon(menu.icon, contentDescription = null, tint = Cyan)
-            }
+            ) { Icon(menu.icon, contentDescription = null, tint = Cyan) }
             Text(menu.title, color = Color.White, fontWeight = FontWeight.SemiBold)
             Text(menu.subtitle, color = Muted, fontSize = 11.sp)
         }
