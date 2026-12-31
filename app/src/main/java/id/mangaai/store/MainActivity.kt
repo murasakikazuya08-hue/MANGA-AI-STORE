@@ -24,6 +24,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountBalanceWallet
 import androidx.compose.material.icons.filled.Inventory2
+import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Warehouse
 import androidx.compose.material.icons.filled.ReceiptLong
 import androidx.compose.material.icons.filled.Storefront
@@ -31,13 +32,18 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.ModalDrawerSheet
+import androidx.compose.material3.ModalNavigationDrawer
+import androidx.compose.material3.NavigationDrawerItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
 import id.mangaai.store.data.StoreDatabase
 import java.text.NumberFormat
@@ -53,6 +59,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.launch
 
 private val Background = Color(0xFF090D14)
 private val SurfaceDark = Color(0xFF111925)
@@ -72,53 +79,72 @@ private data class DashboardMenu(val title: String, val subtitle: String, val ic
 @Composable
 private fun MangaStoreApp() {
     var selectedTab by remember { mutableIntStateOf(0) }
-    Surface(modifier = Modifier.fillMaxSize(), color = Background) {
-        Scaffold(
-            containerColor = Background,
-            bottomBar = {
-                NavigationBar(containerColor = SurfaceDark) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.Start
-                    ) {
-                        listOf("Beranda", "Produk", "Stok", "Pesanan", "Keuangan", "Resi", "Market", "Supplier", "Laporan", "Aktivitas").forEachIndexed { index, label ->
-                            NavigationBarItem(
-                                selected = selectedTab == index,
-                                onClick = { selectedTab = index },
-                                icon = {
-                                    Icon(
-                                        imageVector = when (index) {
-                                            1 -> Icons.Default.Storefront
-                                            2 -> Icons.Default.Warehouse
-                                            3 -> Icons.Default.ReceiptLong
-                                            4 -> Icons.Default.AccountBalanceWallet
-                                            5 -> Icons.Default.ReceiptLong
-                                            6 -> Icons.Default.Storefront
-                                            7 -> Icons.Default.Warehouse
-                                            8 -> Icons.Default.AccountBalanceWallet
-                                            else -> Icons.Default.Inventory2
-                                        },
-                                        contentDescription = label
-                                    )
-                                },
-                                label = { Text(label, maxLines = 1) }
-                            )
-                        }
-                    }
+    val drawerState = androidx.compose.material3.rememberDrawerState(androidx.compose.material3.DrawerValue.Closed)
+    val scope = rememberCoroutineScope()
+    val labels = listOf("Beranda", "Produk", "Stok & Gudang", "Pesanan", "Keuangan", "Scan Resi", "Marketplace", "Supplier", "Laporan", "Aktivitas")
+    val icons = listOf(
+        Icons.Default.Inventory2, Icons.Default.Storefront, Icons.Default.Warehouse,
+        Icons.Default.ReceiptLong, Icons.Default.AccountBalanceWallet, Icons.Default.ReceiptLong,
+        Icons.Default.Storefront, Icons.Default.Warehouse, Icons.Default.AccountBalanceWallet,
+        Icons.Default.Inventory2
+    )
+    ModalNavigationDrawer(
+        drawerState = drawerState,
+        drawerContent = {
+            ModalDrawerSheet(drawerContainerColor = SurfaceDark, drawerContentColor = Color.White) {
+                Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 22.dp)) {
+                    Text("MANGA AI STORE", color = Cyan, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                    Text("Menu utama aplikasi", color = Muted, fontSize = 12.sp)
+                }
+                labels.forEachIndexed { index, label ->
+                    NavigationDrawerItem(
+                        label = { Text(label) },
+                        selected = selectedTab == index,
+                        onClick = {
+                            selectedTab = index
+                            scope.launch { drawerState.close() }
+                        },
+                        icon = { Icon(icons[index], contentDescription = label) },
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 2.dp),
+                        colors = androidx.compose.material3.NavigationDrawerItemDefaults.colors(
+                            selectedContainerColor = Cyan.copy(alpha = 0.16f),
+                            selectedIconColor = Cyan,
+                            selectedTextColor = Cyan,
+                            unselectedIconColor = Muted,
+                            unselectedTextColor = Color.White
+                        )
+                    )
                 }
             }
-        ) { padding ->
-            when (selectedTab) {
-                1 -> ProductScreen()
-                2 -> InventoryScreen()
-                3 -> OrdersScreen()
-                4 -> FinanceScreen()
-                5 -> ShipmentScanScreen()
-                6 -> MarketplaceScreen()
-                7 -> SupplierScreen()
-                8 -> ExportScreen()
-                9 -> AuditLogScreen()
-                else -> DashboardContent(padding) { selectedTab = it }
+        }
+    ) {
+        Surface(modifier = Modifier.fillMaxSize(), color = Background) {
+            Scaffold(
+                containerColor = Background,
+                topBar = {
+                    TopAppBar(
+                        title = { Text(labels[selectedTab], color = Color.White, fontWeight = FontWeight.SemiBold) },
+                        navigationIcon = {
+                            IconButton(onClick = { scope.launch { drawerState.open() } }) {
+                                Icon(Icons.Default.Menu, contentDescription = "Buka menu fitur", tint = Cyan)
+                            }
+                        },
+                        colors = TopAppBarDefaults.topAppBarColors(containerColor = SurfaceDark)
+                    )
+                }
+            ) { padding ->
+                when (selectedTab) {
+                    1 -> ProductScreen()
+                    2 -> InventoryScreen()
+                    3 -> OrdersScreen()
+                    4 -> FinanceScreen()
+                    5 -> ShipmentScanScreen()
+                    6 -> MarketplaceScreen()
+                    7 -> SupplierScreen()
+                    8 -> ExportScreen()
+                    9 -> AuditLogScreen()
+                    else -> DashboardContent(padding) { selectedTab = it }
+                }
             }
         }
     }
