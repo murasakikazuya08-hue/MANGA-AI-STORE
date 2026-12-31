@@ -134,43 +134,74 @@ fun FinanceScreen() {
     val context = LocalContext.current
     val dao = remember { StoreDatabase.getInstance(context).businessDao() }
     val entries by dao.observeFinanceEntries().collectAsState(initial = emptyList())
-    val net by dao.observeNetCashFlow().collectAsState(initial = 0L)
+    val cashFlow by dao.observeNetCashFlow().collectAsState(initial = 0L)
+    val income by dao.observeTotalIncome().collectAsState(initial = 0L)
+    val expense by dao.observeTotalExpense().collectAsState(initial = 0L)
+    val capital by dao.observeTotalCapital().collectAsState(initial = 0L)
+    val marketplaceFees by dao.observeMarketplaceFees().collectAsState(initial = 0L)
+    val shippingFees by dao.observeShippingFees().collectAsState(initial = 0L)
+    val profit by dao.observeNetProfit().collectAsState(initial = 0L)
     var showAdd by remember { mutableStateOf(false) }
     var type by remember { mutableStateOf("INCOME") }
-    var category by remember { mutableStateOf("") }
+    var category by remember { mutableStateOf("Penjualan") }
     var amount by remember { mutableStateOf("") }
     var note by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
+    val categories = when (type) {
+        "CAPITAL" -> listOf("Modal Awal", "Tambahan Modal")
+        "EXPENSE" -> listOf("Biaya Operasional", "Biaya Marketplace", "Biaya Pengiriman", "Pembelian Stok", "Lainnya")
+        else -> listOf("Penjualan", "Pendapatan Lainnya")
+    }
 
     Column(Modifier.fillMaxSize().background(PageBg).padding(20.dp)) {
         Text("Keuangan", color = Color.White, fontSize = 27.sp, fontWeight = FontWeight.Bold)
-        Text("Catat pemasukan dan pengeluaran toko", color = SubtleText)
-        Spacer(Modifier.height(16.dp))
+        Text("Modal, omzet, biaya, dan laba toko", color = SubtleText)
+        Spacer(Modifier.height(14.dp))
         Card(colors = CardDefaults.cardColors(containerColor = CardBg), shape = RoundedCornerShape(18.dp)) {
-            Column(Modifier.fillMaxWidth().padding(18.dp)) {
-                Text("Arus kas bersih tercatat", color = SubtleText, fontSize = 12.sp)
-                Spacer(Modifier.height(6.dp))
-                Text(rupiah(net), color = if (net >= 0) Color(0xFF39D98A) else Color(0xFFFF6B6B), fontSize = 25.sp, fontWeight = FontWeight.Bold)
-                Text("${entries.size} transaksi tersimpan", color = SubtleText, fontSize = 11.sp)
+            Column(Modifier.fillMaxWidth().padding(16.dp)) {
+                Text("Arus kas bersih", color = SubtleText, fontSize = 12.sp)
+                Text(rupiah(cashFlow), color = if (cashFlow >= 0) Color(0xFF39D98A) else Color(0xFFFF6B6B), fontSize = 25.sp, fontWeight = FontWeight.Bold)
+                Text("Laba operasional tercatat", color = SubtleText, fontSize = 12.sp)
+                Text(rupiah(profit), color = if (profit >= 0) Color(0xFF39D98A) else Color(0xFFFF6B6B), fontSize = 21.sp, fontWeight = FontWeight.Bold)
             }
         }
+        Spacer(Modifier.height(10.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            MetricCard("Omzet", rupiah(income), Modifier.weight(1f))
+            MetricCard("Pengeluaran", rupiah(expense), Modifier.weight(1f))
+        }
+        Spacer(Modifier.height(8.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            MetricCard("Modal masuk", rupiah(capital), Modifier.weight(1f))
+            MetricCard("Biaya marketplace", rupiah(marketplaceFees), Modifier.weight(1f))
+        }
+        Spacer(Modifier.height(8.dp))
+        MetricCard("Biaya pengiriman", rupiah(shippingFees), Modifier.fillMaxWidth())
         Spacer(Modifier.height(14.dp))
         Button(onClick = { showAdd = true }, colors = ButtonDefaults.buttonColors(containerColor = AccentBlue, contentColor = PageBg)) {
             Text("Tambah transaksi")
         }
         Spacer(Modifier.height(12.dp))
+        Text("Riwayat transaksi • ${entries.size}", color = Color.White, fontWeight = FontWeight.SemiBold)
+        Spacer(Modifier.height(8.dp))
         if (entries.isEmpty()) {
             Text("Belum ada transaksi keuangan.", color = SubtleText)
         } else {
             LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 items(entries, key = { it.id }) { entry ->
+                    val label = when (entry.entryType) {
+                        "CAPITAL" -> "Modal"
+                        "INCOME" -> "Pemasukan"
+                        else -> "Pengeluaran"
+                    }
+                    val positive = entry.entryType != "EXPENSE"
                     Card(colors = CardDefaults.cardColors(containerColor = CardBg), shape = RoundedCornerShape(14.dp)) {
                         Row(Modifier.fillMaxWidth().padding(14.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                             Column(Modifier.weight(1f)) {
                                 Text(entry.category, color = Color.White, fontWeight = FontWeight.SemiBold)
-                                Text(entry.note.ifBlank { if (entry.entryType == "INCOME") "Pemasukan" else "Pengeluaran" }, color = SubtleText, fontSize = 11.sp)
+                                Text(entry.note.ifBlank { label }, color = SubtleText, fontSize = 11.sp)
                             }
-                            Text((if (entry.entryType == "INCOME") "+" else "-") + rupiah(entry.amount), color = if (entry.entryType == "INCOME") Color(0xFF39D98A) else Color(0xFFFF6B6B), fontWeight = FontWeight.Bold)
+                            Text((if (positive) "+" else "-") + rupiah(entry.amount), color = if (positive) Color(0xFF39D98A) else Color(0xFFFF6B6B), fontWeight = FontWeight.Bold)
                         }
                     }
                 }
@@ -184,11 +215,15 @@ fun FinanceScreen() {
             title = { Text("Tambah transaksi") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        FilterChip(selected = type == "INCOME", onClick = { type = "INCOME" }, label = { Text("Pemasukan") })
-                        FilterChip(selected = type == "EXPENSE", onClick = { type = "EXPENSE" }, label = { Text("Pengeluaran") })
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        FilterChip(selected = type == "INCOME", onClick = { type = "INCOME"; category = "Penjualan" }, label = { Text("Omzet") })
+                        FilterChip(selected = type == "EXPENSE", onClick = { type = "EXPENSE"; category = "Biaya Operasional" }, label = { Text("Biaya") })
+                        FilterChip(selected = type == "CAPITAL", onClick = { type = "CAPITAL"; category = "Modal Awal" }, label = { Text("Modal") })
                     }
-                    OutlinedTextField(category, { category = it }, label = { Text("Kategori") }, singleLine = true)
+                    Text("Kategori", color = SubtleText, fontSize = 12.sp)
+                    categories.forEach { option ->
+                        FilterChip(selected = category == option, onClick = { category = option }, label = { Text(option) })
+                    }
                     OutlinedTextField(amount, { amount = it.filter(Char::isDigit) }, label = { Text("Nominal Rupiah") }, singleLine = true)
                     OutlinedTextField(note, { note = it }, label = { Text("Catatan (opsional)") })
                 }
@@ -196,10 +231,10 @@ fun FinanceScreen() {
             confirmButton = {
                 TextButton(onClick = {
                     val value = amount.toLongOrNull()
-                    if (category.isNotBlank() && value != null && value > 0) {
+                    if (value != null && value > 0) {
                         scope.launch {
-                            dao.insertFinanceEntry(FinanceEntryEntity(entryType = type, category = category.trim(), amount = value, note = note.trim()))
-                            category = ""; amount = ""; note = ""; showAdd = false
+                            dao.insertFinanceEntry(FinanceEntryEntity(entryType = type, category = category, amount = value, note = note.trim()))
+                            category = "Penjualan"; amount = ""; note = ""; showAdd = false
                         }
                     }
                 }) { Text("Simpan") }
