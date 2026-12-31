@@ -6,13 +6,32 @@ import androidx.room.Query
 import androidx.room.Transaction
 import kotlinx.coroutines.flow.Flow
 
+data class StockMovementWithProduct(
+    val id: Long,
+    val productId: Long,
+    val warehouseId: Long?,
+    val movementType: String,
+    val quantity: Int,
+    val note: String,
+    val createdAtUtc: Long,
+    val productName: String
+)
+
+
+
 @Dao
 interface InventoryDao {
     @Insert
     suspend fun insertWarehouse(warehouse: WarehouseEntity): Long
 
     @Query("SELECT * FROM warehouses ORDER BY name COLLATE NOCASE")
+    suspend fun getWarehouses(): List<WarehouseEntity>
+
+    @Query("SELECT * FROM warehouses ORDER BY name COLLATE NOCASE")
     fun observeWarehouses(): Flow<List<WarehouseEntity>>
+
+    @Query("SELECT stock_movements.id, stock_movements.productId, stock_movements.warehouseId, stock_movements.movementType, stock_movements.quantity, stock_movements.note, stock_movements.createdAtUtc, products.name AS productName FROM stock_movements INNER JOIN products ON products.id = stock_movements.productId ORDER BY stock_movements.createdAtUtc DESC")
+    fun observeAllMovements(): Flow<List<StockMovementWithProduct>>
 
     @Insert
     suspend fun insertMovement(movement: StockMovementEntity): Long
