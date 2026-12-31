@@ -37,6 +37,24 @@ interface BusinessDao {
     @Query("SELECT * FROM finance_entries ORDER BY createdAtUtc DESC")
     fun observeFinanceEntries(): Flow<List<FinanceEntryEntity>>
 
-    @Query("SELECT COALESCE(SUM(CASE WHEN entryType = 'INCOME' THEN amount ELSE -amount END), 0) FROM finance_entries")
+    @Query("SELECT COALESCE(SUM(CASE WHEN entryType = 'INCOME' THEN amount WHEN entryType = 'CAPITAL' THEN amount ELSE -amount END), 0) FROM finance_entries")
     fun observeNetCashFlow(): Flow<Long>
+
+    @Query("SELECT COALESCE(SUM(amount), 0) FROM finance_entries WHERE entryType = 'INCOME'")
+    fun observeTotalIncome(): Flow<Long>
+
+    @Query("SELECT COALESCE(SUM(amount), 0) FROM finance_entries WHERE entryType = 'EXPENSE'")
+    fun observeTotalExpense(): Flow<Long>
+
+    @Query("SELECT COALESCE(SUM(amount), 0) FROM finance_entries WHERE entryType = 'CAPITAL'")
+    fun observeTotalCapital(): Flow<Long>
+
+    @Query("SELECT COALESCE(SUM(amount), 0) FROM finance_entries WHERE entryType = 'EXPENSE' AND category = 'Biaya Marketplace'")
+    fun observeMarketplaceFees(): Flow<Long>
+
+    @Query("SELECT COALESCE(SUM(amount), 0) FROM finance_entries WHERE entryType = 'EXPENSE' AND category = 'Biaya Pengiriman'")
+    fun observeShippingFees(): Flow<Long>
+
+    @Query("SELECT COALESCE(SUM(CASE WHEN entryType = 'INCOME' THEN amount WHEN entryType = 'EXPENSE' THEN -amount ELSE 0 END), 0) FROM finance_entries")
+    fun observeNetProfit(): Flow<Long>
 }
