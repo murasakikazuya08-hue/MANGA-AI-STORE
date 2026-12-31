@@ -35,7 +35,8 @@ fun ExportScreen() {
         ExportOption("orders", "Laporan Pesanan", "Nomor pesanan, pelanggan, marketplace, nominal, dan status.", "Pesanan"),
         ExportOption("receipts", "Arsip Resi", "Nomor resi, marketplace, kurir, sumber scan, dan pesanan terkait.", "Arsip_Resi"),
         ExportOption("marketplace", "Laporan Marketplace", "Status listing produk Shopee dan TikTok Shop.", "Marketplace"),
-        ExportOption("purchases", "Laporan Pembelian Stok", "Riwayat supplier, produk, jumlah, harga modal, dan total pembelian.", "Pembelian_Stok")
+        ExportOption("purchases", "Laporan Pembelian Stok", "Riwayat supplier, produk, jumlah, harga modal, dan total pembelian.", "Pembelian_Stok"),
+        ExportOption("audit", "Audit Log Aktivitas", "Riwayat tindakan admin, modul, ID data, dan waktu aktivitas.", "Audit_Log")
     )
     var pending by remember { mutableStateOf<ExportOption?>(null) }
     var message by remember { mutableStateOf("Pilih laporan untuk membuat file Excel (.xlsx).") }
@@ -75,6 +76,12 @@ fun ExportScreen() {
                             add(listOf("ID", "Nomor Pesanan", "Pelanggan", "Marketplace", "Total (IDR)", "Status Pengiriman", "Status Pembayaran", "Waktu (UTC)"))
                             db.businessDao().getAllOrdersForExport().forEach { o ->
                                 add(listOf(o.id, o.orderNumber, o.customerName, o.marketplace, o.totalAmount, o.shippingStatus, o.paymentStatus, dateText(o.createdAtUtc)))
+                            }
+                        }
+                        "audit" -> buildList {
+                            add(listOf("ID", "Modul", "ID Data", "Aksi", "Ringkasan", "Waktu (UTC)"))
+                            db.auditLogDao().getAllForExport().forEach { log ->
+                                add(listOf(log.id, log.entityType, log.entityId, log.action, log.summary, dateText(log.createdAtUtc)))
                             }
                         }
                         "receipts" -> {
