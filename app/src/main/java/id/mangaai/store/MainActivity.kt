@@ -83,12 +83,12 @@ private fun MangaStoreApp() {
     var selectedTab by remember { mutableIntStateOf(0) }
     val drawerState = androidx.compose.material3.rememberDrawerState(androidx.compose.material3.DrawerValue.Closed)
     val scope = rememberCoroutineScope()
-    val labels = listOf("Beranda", "Produk", "Stok & Gudang", "Pesanan", "Keuangan", "Scan Resi", "Marketplace", "Supplier", "Laporan", "Aktivitas")
+    val labels = listOf("Beranda", "Produk", "Stok & Gudang", "Pesanan", "Keuangan", "Scan Resi", "Marketplace", "Supplier", "Purchasing", "Laporan", "Aktivitas")
     val icons = listOf(
         Icons.Default.Inventory2, Icons.Default.Storefront, Icons.Default.Warehouse,
         Icons.Default.ReceiptLong, Icons.Default.AccountBalanceWallet, Icons.Default.ReceiptLong,
         Icons.Default.Storefront, Icons.Default.Warehouse, Icons.Default.AccountBalanceWallet,
-        Icons.Default.Inventory2
+        Icons.Default.AccountBalanceWallet, Icons.Default.Inventory2
     )
     ModalNavigationDrawer(
         drawerState = drawerState,
@@ -144,8 +144,9 @@ private fun MangaStoreApp() {
                         5 -> ShipmentScanScreen()
                         6 -> MarketplaceScreen()
                         7 -> SupplierScreen()
-                        8 -> ExportScreen()
-                        9 -> AuditLogScreen()
+                        8 -> PurchasingScreen()
+                        9 -> ExportScreen()
+                        10 -> AuditLogScreen()
                         else -> DashboardContent(androidx.compose.foundation.layout.PaddingValues(0.dp)) { selectedTab = it }
                     }
                 }
