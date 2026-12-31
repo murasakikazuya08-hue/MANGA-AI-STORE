@@ -146,7 +146,7 @@ fun ExportScreen() {
             }
         }
         Spacer(Modifier.height(8.dp))
-        Text("Laporan marketplace akan ditambahkan setelah modul pelacakan upload marketplace tersedia.", color = Color(0xFF91A4B8), fontSize = 11.sp)
+        Text("Laporan marketplace mencakup status listing yang sudah dicatat di menu Market.", color = Color(0xFF91A4B8), fontSize = 11.sp)
     }
 }
 
