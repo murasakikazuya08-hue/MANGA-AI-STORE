@@ -160,33 +160,47 @@ fun PurchasingScreen() {
     val purchases by db.supplierDao().observePurchases().collectAsState(initial = emptyList())
     val suppliers by db.supplierDao().observeSuppliers().collectAsState(initial = emptyList())
     val products by db.inventoryDao().observeProducts().collectAsState(initial = emptyList())
+    val financeEntries by db.businessDao().observeFinanceEntries().collectAsState(initial = emptyList())
+    val otherCosts = financeEntries.filter { it.entryType == "EXPENSE" && it.category != "Pembelian Stok" }
+    val otherCostTotal = otherCosts.sumOf { it.amount }
     var addPurchase by remember { mutableStateOf(false) }
+    var addCost by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
+    var costCategory by remember { mutableStateOf("Biaya Operasional") }
+    var costAmount by remember { mutableStateOf("") }
+    var costNote by remember { mutableStateOf("") }
+    var costError by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     val totalCost = purchases.sumOf { it.totalCost }
     val totalUnits = purchases.sumOf { it.quantity }
+    val categories = listOf("Biaya Operasional", "Biaya Pengiriman", "Biaya Kemasan", "Biaya Marketplace", "Peralatan", "Lainnya")
+
     Column(Modifier.fillMaxSize().background(SupplierBg).padding(18.dp)) {
         Text("PURCHASING", color = SupplierCyan, fontSize = 12.sp, fontWeight = FontWeight.Bold)
         Text("Pembelian & Biaya", color = Color.White, fontSize = 27.sp, fontWeight = FontWeight.Bold)
-        Text("Catat pembelian barang, biaya modal, dan pantau pengeluaran pembelian.", color = SupplierMuted, fontSize = 12.sp)
+        Text("Kelola pembelian stok dan pengeluaran toko dalam satu tempat.", color = SupplierMuted, fontSize = 12.sp)
         Spacer(Modifier.height(14.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Card(Modifier.weight(1f), colors = CardDefaults.cardColors(containerColor = SupplierCard), shape = RoundedCornerShape(14.dp)) {
-                Column(Modifier.padding(13.dp)) { Text("Total biaya pembelian", color = SupplierMuted, fontSize = 11.sp); Text(supplierRupiah(totalCost), color = SupplierCyan, fontWeight = FontWeight.Bold, fontSize = 18.sp) }
+                Column(Modifier.padding(13.dp)) { Text("Pembelian stok", color = SupplierMuted, fontSize = 11.sp); Text(supplierRupiah(totalCost), color = SupplierCyan, fontWeight = FontWeight.Bold, fontSize = 17.sp) }
             }
             Card(Modifier.weight(1f), colors = CardDefaults.cardColors(containerColor = SupplierCard), shape = RoundedCornerShape(14.dp)) {
-                Column(Modifier.padding(13.dp)) { Text("Barang dibeli", color = SupplierMuted, fontSize = 11.sp); Text("$totalUnits unit", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 18.sp) }
+                Column(Modifier.padding(13.dp)) { Text("Biaya lainnya", color = SupplierMuted, fontSize = 11.sp); Text(supplierRupiah(otherCostTotal), color = Color(0xFFFF8A80), fontWeight = FontWeight.Bold, fontSize = 17.sp) }
             }
         }
-        Spacer(Modifier.height(12.dp))
-        Button(onClick = { error = null; addPurchase = true }, enabled = suppliers.isNotEmpty() && products.isNotEmpty(), colors = ButtonDefaults.buttonColors(containerColor = SupplierCyan, contentColor = SupplierBg)) { Text("+ Catat Pembelian") }
-        if (suppliers.isEmpty() || products.isEmpty()) Text("Untuk mencatat pembelian, tambahkan supplier dan produk terlebih dahulu melalui menu Supplier dan Produk.", color = SupplierMuted, fontSize = 11.sp)
-        Spacer(Modifier.height(12.dp))
-        Text("Riwayat pembelian • ${purchases.size}", color = Color.White, fontWeight = FontWeight.SemiBold)
         Spacer(Modifier.height(8.dp))
-        if (purchases.isEmpty()) Text("Belum ada pembelian yang tercatat.", color = SupplierMuted)
-        else LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            items(purchases, key = { it.id }) { purchase ->
+        Text("Total unit pembelian: $totalUnits", color = SupplierMuted, fontSize = 11.sp)
+        Spacer(Modifier.height(12.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(onClick = { error = null; addPurchase = true }, enabled = suppliers.isNotEmpty() && products.isNotEmpty(), modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = SupplierCyan, contentColor = SupplierBg)) { Text("Pembelian Stok") }
+            OutlinedButton(onClick = { costError = null; addCost = true }, modifier = Modifier.weight(1f)) { Text("+ Catat Biaya") }
+        }
+        if (suppliers.isEmpty() || products.isEmpty()) Text("Untuk pembelian stok, tambahkan supplier dan produk terlebih dahulu.", color = SupplierMuted, fontSize = 11.sp)
+        Spacer(Modifier.height(12.dp))
+        LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            item { Text("Riwayat pembelian stok • ${purchases.size}", color = Color.White, fontWeight = FontWeight.SemiBold) }
+            if (purchases.isEmpty()) item { Text("Belum ada pembelian stok.", color = SupplierMuted, fontSize = 12.sp) }
+            items(purchases, key = { "purchase-${it.id}" }) { purchase ->
                 Card(colors = CardDefaults.cardColors(containerColor = SupplierCard), shape = RoundedCornerShape(13.dp)) {
                     Column(Modifier.fillMaxWidth().padding(13.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                         Text(purchase.productName, color = Color.White, fontWeight = FontWeight.SemiBold)
@@ -194,20 +208,63 @@ fun PurchasingScreen() {
                         Text("Harga/unit: ${supplierRupiah(purchase.unitCost)}", color = SupplierMuted, fontSize = 11.sp)
                         Text("Total biaya: ${supplierRupiah(purchase.totalCost)}", color = SupplierCyan, fontWeight = FontWeight.Bold)
                         Text(SimpleDateFormat("dd MMM yyyy, HH:mm", Locale("id", "ID")).format(Date(purchase.createdAtUtc)), color = SupplierMuted, fontSize = 10.sp)
-                        if (purchase.note.isNotBlank()) Text("Catatan: ${purchase.note}", color = SupplierMuted, fontSize = 11.sp)
+                        if (purchase.note.isNotBlank()) Text("Catatan/invoice: ${purchase.note}", color = SupplierMuted, fontSize = 11.sp)
+                    }
+                }
+            }
+            item { Spacer(Modifier.height(6.dp)); Text("Riwayat biaya lainnya • ${otherCosts.size}", color = Color.White, fontWeight = FontWeight.SemiBold) }
+            if (otherCosts.isEmpty()) item { Text("Belum ada biaya tambahan yang dicatat.", color = SupplierMuted, fontSize = 12.sp) }
+            items(otherCosts, key = { "cost-${it.id}" }) { entry ->
+                Card(colors = CardDefaults.cardColors(containerColor = SupplierCard), shape = RoundedCornerShape(13.dp)) {
+                    Row(Modifier.fillMaxWidth().padding(13.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Text(entry.category, color = Color.White, fontWeight = FontWeight.SemiBold)
+                            if (entry.note.isNotBlank()) Text(entry.note, color = SupplierMuted, fontSize = 11.sp)
+                            Text(SimpleDateFormat("dd MMM yyyy, HH:mm", Locale("id", "ID")).format(Date(entry.createdAtUtc)), color = SupplierMuted, fontSize = 10.sp)
+                        }
+                        Text(supplierRupiah(entry.amount), color = Color(0xFFFF8A80), fontWeight = FontWeight.Bold)
                     }
                 }
             }
         }
     }
+
     if (addPurchase) PurchaseEditor(suppliers, products, error, onDismiss = { addPurchase = false }) { purchase ->
         scope.launch {
             try {
                 db.supplierDao().recordPurchase(purchase)
-                AuditLogger.record(context, "Purchasing", purchase.productId.toString(), "CREATE", "Pembelian ${purchase.quantity} unit produk dari ${purchase.supplierId}, total Rp${purchase.totalCost}.")
+                AuditLogger.record(context, "Purchasing", purchase.productId.toString(), "CREATE", "Pembelian ${purchase.quantity} unit produk dari supplier ${purchase.supplierId}, total Rp${purchase.totalCost}.")
                 addPurchase = false
                 error = null
             } catch (e: Exception) { error = e.message ?: "Pembelian gagal disimpan." }
         }
     }
+
+    if (addCost) AlertDialog(
+        onDismissRequest = { addCost = false },
+        title = { Text("Catat Biaya") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                Text("Kategori biaya", color = SupplierMuted, fontSize = 12.sp)
+                categories.forEach { option ->
+                    FilterChip(selected = costCategory == option, onClick = { costCategory = option }, label = { Text(option) })
+                }
+                OutlinedTextField(costAmount, { costAmount = it.filter(Char::isDigit) }, label = { Text("Nominal biaya (Rp)") }, singleLine = true)
+                OutlinedTextField(costNote, { costNote = it }, label = { Text("Keterangan / nomor nota") })
+                costError?.let { Text(it, color = Color(0xFFFF7777), fontSize = 11.sp) }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                val amount = costAmount.toLongOrNull()
+                if (amount == null || amount <= 0) costError = "Nominal biaya harus lebih dari nol."
+                else scope.launch {
+                    db.businessDao().insertFinanceEntry(FinanceEntryEntity(entryType = "EXPENSE", category = costCategory, amount = amount, note = costNote.trim()))
+                    AuditLogger.record(context, "Purchasing", "", "CREATE", "Mencatat biaya $costCategory sebesar Rp$amount.")
+                    costAmount = ""; costNote = ""; costCategory = "Biaya Operasional"; costError = null; addCost = false
+                }
+            }) { Text("Simpan Biaya") }
+        },
+        dismissButton = { TextButton(onClick = { addCost = false }) { Text("Batal") } }
+    )
 }
