@@ -74,7 +74,7 @@ private fun MangaStoreApp() {
             containerColor = Background,
             bottomBar = {
                 NavigationBar(containerColor = SurfaceDark) {
-                    listOf("Beranda", "Produk", "Stok", "Pesanan", "Keuangan").forEachIndexed { index, label ->
+                    listOf("Beranda", "Produk", "Stok", "Pesanan", "Keuangan", "Resi").forEachIndexed { index, label ->
                         NavigationBarItem(
                             selected = selectedTab == index,
                             onClick = { selectedTab = index },
@@ -85,6 +85,7 @@ private fun MangaStoreApp() {
                                         2 -> Icons.Default.Warehouse
                                         3 -> Icons.Default.ReceiptLong
                                         4 -> Icons.Default.AccountBalanceWallet
+                                        5 -> Icons.Default.ReceiptLong
                                         else -> Icons.Default.Inventory2
                                     },
                                     contentDescription = label
@@ -101,6 +102,7 @@ private fun MangaStoreApp() {
                 2 -> InventoryScreen()
                 3 -> OrdersScreen()
                 4 -> FinanceScreen()
+                5 -> ShipmentScanScreen()
                 else -> DashboardContent(padding)
             }
         }
