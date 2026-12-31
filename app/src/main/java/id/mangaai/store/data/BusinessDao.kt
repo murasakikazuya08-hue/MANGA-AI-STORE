@@ -11,6 +11,9 @@ interface BusinessDao {
     suspend fun insertOrder(order: OrderEntity): Long
 
     @Query("SELECT * FROM orders ORDER BY createdAtUtc DESC")
+    suspend fun getOrdersForMatching(): List<OrderEntity>
+
+    @Query("SELECT * FROM orders ORDER BY createdAtUtc DESC")
     fun observeOrders(): Flow<List<OrderEntity>>
 
     @Query("SELECT COUNT(*) FROM orders")
