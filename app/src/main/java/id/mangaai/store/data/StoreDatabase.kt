@@ -6,12 +6,17 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 
 @Database(
-    entities = [ProductEntity::class],
-    version = 1,
+    entities = [
+        ProductEntity::class,
+        WarehouseEntity::class,
+        StockMovementEntity::class
+    ],
+    version = 2,
     exportSchema = false
 )
 abstract class StoreDatabase : RoomDatabase() {
     abstract fun productDao(): ProductDao
+    abstract fun inventoryDao(): InventoryDao
 
     companion object {
         @Volatile private var INSTANCE: StoreDatabase? = null
@@ -22,7 +27,10 @@ abstract class StoreDatabase : RoomDatabase() {
                     context.applicationContext,
                     StoreDatabase::class.java,
                     "manga_ai_store.db"
-                ).build().also { INSTANCE = it }
+                )
+                    .fallbackToDestructiveMigration()
+                    .build()
+                    .also { INSTANCE = it }
             }
     }
 }
