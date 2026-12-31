@@ -20,7 +20,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         StockPurchaseEntity::class,
         AuditLogEntity::class
     ],
-    version = 7,
+    version = 8,
     exportSchema = false
 )
 abstract class StoreDatabase : RoomDatabase() {
@@ -40,7 +40,6 @@ abstract class StoreDatabase : RoomDatabase() {
                 db.execSQL("CREATE INDEX IF NOT EXISTS index_shipment_scans_createdAtUtc ON shipment_scans(createdAtUtc)")
             }
         }
-
         private val MIGRATION_4_5 = object : Migration(4, 5) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("CREATE TABLE IF NOT EXISTS marketplace_listings (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, productId INTEGER NOT NULL, marketplace TEXT NOT NULL, status TEXT NOT NULL, listingUrl TEXT NOT NULL, note TEXT NOT NULL, updatedAtUtc INTEGER NOT NULL)")
@@ -48,7 +47,6 @@ abstract class StoreDatabase : RoomDatabase() {
                 db.execSQL("CREATE INDEX IF NOT EXISTS index_marketplace_listings_updatedAtUtc ON marketplace_listings(updatedAtUtc)")
             }
         }
-
         private val MIGRATION_5_6 = object : Migration(5, 6) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("CREATE TABLE IF NOT EXISTS suppliers (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, name TEXT NOT NULL, contactPerson TEXT NOT NULL, phone TEXT NOT NULL, address TEXT NOT NULL, note TEXT NOT NULL, createdAtUtc INTEGER NOT NULL)")
@@ -59,13 +57,17 @@ abstract class StoreDatabase : RoomDatabase() {
                 db.execSQL("CREATE INDEX IF NOT EXISTS index_stock_purchases_createdAtUtc ON stock_purchases(createdAtUtc)")
             }
         }
-
         private val MIGRATION_6_7 = object : Migration(6, 7) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("CREATE TABLE IF NOT EXISTS audit_logs (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, entityType TEXT NOT NULL, entityId TEXT NOT NULL, action TEXT NOT NULL, summary TEXT NOT NULL, createdAtUtc INTEGER NOT NULL)")
                 db.execSQL("CREATE INDEX IF NOT EXISTS index_audit_logs_createdAtUtc ON audit_logs(createdAtUtc)")
                 db.execSQL("CREATE INDEX IF NOT EXISTS index_audit_logs_entityType ON audit_logs(entityType)")
                 db.execSQL("CREATE INDEX IF NOT EXISTS index_audit_logs_action ON audit_logs(action)")
+            }
+        }
+        private val MIGRATION_7_8 = object : Migration(7, 8) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE products ADD COLUMN photoUri TEXT")
             }
         }
 
@@ -78,7 +80,7 @@ abstract class StoreDatabase : RoomDatabase() {
                     StoreDatabase::class.java,
                     "manga_ai_store.db"
                 )
-                    .addMigrations(MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
+                    .addMigrations(MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8)
                     .build()
                     .also { INSTANCE = it }
             }
