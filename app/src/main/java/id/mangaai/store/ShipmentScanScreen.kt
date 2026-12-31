@@ -88,6 +88,7 @@ fun ShipmentScanScreen() {
                                     )
                                 )
                                 message = if (id == -1L) "Resi sudah pernah dicatat (duplikat)." else "Resi berhasil disimpan ke arsip."
+                                if (id != -1L) AuditLogger.record(context, "Resi", id.toString(), "CREATE", "Menyimpan resi $value dari $marketplace melalui $scanSource.")
                                 if (id != -1L) { tracking = ""; carrier = ""; scanSource = "MANUAL" }
                             }
                         }
@@ -120,7 +121,7 @@ fun ShipmentScanScreen() {
                                     matchingScan = scan
                                 }
                             }) { Text(if (scan.orderId == null) "Hubungkan Pesanan" else "Ubah Pesanan", color = ScanCyan) }
-                            TextButton(onClick = { scope.launch { db.shipmentScanDao().delete(scan.id) } }) {
+                            TextButton(onClick = { scope.launch { db.shipmentScanDao().delete(scan.id); AuditLogger.record(context, "Resi", scan.id.toString(), "DELETE", "Menghapus arsip resi ${scan.trackingNumber}.") } }) {
                                 Text("Hapus", color = Color(0xFFFF6B6B))
                             }
                         }
