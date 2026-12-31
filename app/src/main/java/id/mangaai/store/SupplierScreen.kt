@@ -80,12 +80,13 @@ fun SupplierScreen() {
     }
 
     if (addSupplier) SupplierEditor(onDismiss = { addSupplier = false }) { supplier ->
-        scope.launch { db.supplierDao().insertSupplier(supplier); addSupplier = false }
+        scope.launch { db.supplierDao().insertSupplier(supplier); AuditLogger.record(context, "Supplier", "", "CREATE", "Menambahkan supplier ${supplier.name}."); addSupplier = false }
     }
     if (addPurchase) PurchaseEditor(suppliers, products, error, onDismiss = { addPurchase = false }) { purchase ->
         scope.launch {
             try {
                 db.supplierDao().recordPurchase(purchase)
+                AuditLogger.record(context, "Pembelian Stok", purchase.productId.toString(), "CREATE", "Pembelian ${purchase.quantity} unit produk ID ${purchase.productId} dari supplier ID ${purchase.supplierId}, total Rp${purchase.totalCost}.")
                 addPurchase = false
                 error = null
             } catch (e: Exception) { error = e.message ?: "Pembelian gagal disimpan." }
