@@ -146,7 +146,7 @@ private fun PurchaseEditor(suppliers: List<SupplierEntity>, products: List<Produ
             OutlinedTextField(quantity, { quantity = it.filter(Char::isDigit) }, label = { Text("Jumlah unit") }, singleLine = true)
             OutlinedTextField(unitCost, { unitCost = it.filter(Char::isDigit) }, label = { Text("Harga modal per unit (Rp)") }, singleLine = true)
             Text("Total pembelian: ${total?.let(::supplierRupiah) ?: "—"}", color = SupplierCyan, fontWeight = FontWeight.Bold)
-            OutlinedButton(onClick = { showDatePicker = true }, modifier = Modifier.fillMaxWidth()) { Text("Tanggal pembelian: ${SimpleDateFormat(\"dd MMMM yyyy\", Locale(\"id\", \"ID\")).format(Date(selectedDateMillis))}") }
+            OutlinedButton(onClick = { showDatePicker = true }, modifier = Modifier.fillMaxWidth()) { Text("Tanggal pembelian: ${SimpleDateFormat("dd MMMM yyyy", Locale("id", "ID")).format(Date(selectedDateMillis))}") }
             OutlinedTextField(note, { note = it }, label = { Text("Catatan / nomor invoice") })
             error?.let { Text(it, color = Color.Red, fontSize = 11.sp) }
             errorMessage?.let { Text(it, color = Color(0xFFFF7777), fontSize = 11.sp) }
@@ -269,7 +269,7 @@ fun PurchasingScreen() {
                 costOptions.forEach { option ->
                     FilterChip(selected = costCategory == option, onClick = { costCategory = option }, label = { Text(option) })
                 }
-                OutlinedButton(onClick = { showCostDatePicker = true }, modifier = Modifier.fillMaxWidth()) { Text("Tanggal biaya: ${SimpleDateFormat(\"dd MMMM yyyy\", Locale(\"id\", \"ID\")).format(Date(costDateMillis))}") }
+                OutlinedButton(onClick = { showCostDatePicker = true }, modifier = Modifier.fillMaxWidth()) { Text("Tanggal biaya: ${SimpleDateFormat("dd MMMM yyyy", Locale("id", "ID")).format(Date(costDateMillis))}") }
                 OutlinedTextField(costAmount, { costAmount = it.filter(Char::isDigit) }, label = { Text("Nominal biaya (Rp)") }, singleLine = true)
                 OutlinedTextField(costNote, { costNote = it }, label = { Text("Keterangan / nomor nota") })
                 costError?.let { Text(it, color = Color(0xFFFF7777), fontSize = 11.sp) }
