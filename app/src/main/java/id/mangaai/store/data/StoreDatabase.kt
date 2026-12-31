@@ -9,14 +9,17 @@ import androidx.room.RoomDatabase
     entities = [
         ProductEntity::class,
         WarehouseEntity::class,
-        StockMovementEntity::class
+        StockMovementEntity::class,
+        OrderEntity::class,
+        FinanceEntryEntity::class
     ],
-    version = 2,
+    version = 3,
     exportSchema = false
 )
 abstract class StoreDatabase : RoomDatabase() {
     abstract fun productDao(): ProductDao
     abstract fun inventoryDao(): InventoryDao
+    abstract fun businessDao(): BusinessDao
 
     companion object {
         @Volatile private var INSTANCE: StoreDatabase? = null
