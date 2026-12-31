@@ -5,6 +5,7 @@ import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
+import androidx.room.PrimaryKey
 import androidx.room.Query
 import kotlinx.coroutines.flow.Flow
 
@@ -13,7 +14,7 @@ import kotlinx.coroutines.flow.Flow
     indices = [Index(value = ["trackingNumber"], unique = true), Index("createdAtUtc")]
 )
 data class ShipmentScanEntity(
-    @androidx.room.PrimaryKey(autoGenerate = true) val id: Long = 0,
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val trackingNumber: String,
     val orderId: Long? = null,
     val marketplace: String = "Manual",
@@ -24,6 +25,9 @@ data class ShipmentScanEntity(
 
 @Dao
 interface ShipmentScanDao {
+    @Query("SELECT * FROM shipment_scans ORDER BY createdAtUtc DESC")
+    suspend fun getAllForExport(): List<ShipmentScanEntity>
+
     @Query("SELECT * FROM shipment_scans ORDER BY createdAtUtc DESC")
     fun observeAll(): Flow<List<ShipmentScanEntity>>
 
