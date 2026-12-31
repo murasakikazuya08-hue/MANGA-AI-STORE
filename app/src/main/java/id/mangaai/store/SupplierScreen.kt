@@ -151,3 +151,63 @@ private fun PurchaseEditor(suppliers: List<SupplierEntity>, products: List<Produ
 }
 
 private fun supplierRupiah(value: Long): String = NumberFormat.getCurrencyInstance(Locale("id", "ID")).format(value).replace(",00", "")
+
+
+@Composable
+fun PurchasingScreen() {
+    val context = LocalContext.current
+    val db = remember { StoreDatabase.getInstance(context) }
+    val purchases by db.supplierDao().observePurchases().collectAsState(initial = emptyList())
+    val suppliers by db.supplierDao().observeSuppliers().collectAsState(initial = emptyList())
+    val products by db.inventoryDao().observeProducts().collectAsState(initial = emptyList())
+    var addPurchase by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
+    val totalCost = purchases.sumOf { it.totalCost }
+    val totalUnits = purchases.sumOf { it.quantity }
+    Column(Modifier.fillMaxSize().background(SupplierBg).padding(18.dp)) {
+        Text("PURCHASING", color = SupplierCyan, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+        Text("Pembelian & Biaya", color = Color.White, fontSize = 27.sp, fontWeight = FontWeight.Bold)
+        Text("Catat pembelian barang, biaya modal, dan pantau pengeluaran pembelian.", color = SupplierMuted, fontSize = 12.sp)
+        Spacer(Modifier.height(14.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Card(Modifier.weight(1f), colors = CardDefaults.cardColors(containerColor = SupplierCard), shape = RoundedCornerShape(14.dp)) {
+                Column(Modifier.padding(13.dp)) { Text("Total biaya pembelian", color = SupplierMuted, fontSize = 11.sp); Text(supplierRupiah(totalCost), color = SupplierCyan, fontWeight = FontWeight.Bold, fontSize = 18.sp) }
+            }
+            Card(Modifier.weight(1f), colors = CardDefaults.cardColors(containerColor = SupplierCard), shape = RoundedCornerShape(14.dp)) {
+                Column(Modifier.padding(13.dp)) { Text("Barang dibeli", color = SupplierMuted, fontSize = 11.sp); Text("$totalUnits unit", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 18.sp) }
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+        Button(onClick = { error = null; addPurchase = true }, enabled = suppliers.isNotEmpty() && products.isNotEmpty(), colors = ButtonDefaults.buttonColors(containerColor = SupplierCyan, contentColor = SupplierBg)) { Text("+ Catat Pembelian") }
+        if (suppliers.isEmpty() || products.isEmpty()) Text("Untuk mencatat pembelian, tambahkan supplier dan produk terlebih dahulu melalui menu Supplier dan Produk.", color = SupplierMuted, fontSize = 11.sp)
+        Spacer(Modifier.height(12.dp))
+        Text("Riwayat pembelian • ${purchases.size}", color = Color.White, fontWeight = FontWeight.SemiBold)
+        Spacer(Modifier.height(8.dp))
+        if (purchases.isEmpty()) Text("Belum ada pembelian yang tercatat.", color = SupplierMuted)
+        else LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            items(purchases, key = { it.id }) { purchase ->
+                Card(colors = CardDefaults.cardColors(containerColor = SupplierCard), shape = RoundedCornerShape(13.dp)) {
+                    Column(Modifier.fillMaxWidth().padding(13.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text(purchase.productName, color = Color.White, fontWeight = FontWeight.SemiBold)
+                        Text("Supplier: ${purchase.supplierName} • ${purchase.quantity} unit", color = SupplierMuted, fontSize = 11.sp)
+                        Text("Harga/unit: ${supplierRupiah(purchase.unitCost)}", color = SupplierMuted, fontSize = 11.sp)
+                        Text("Total biaya: ${supplierRupiah(purchase.totalCost)}", color = SupplierCyan, fontWeight = FontWeight.Bold)
+                        Text(SimpleDateFormat("dd MMM yyyy, HH:mm", Locale("id", "ID")).format(Date(purchase.createdAtUtc)), color = SupplierMuted, fontSize = 10.sp)
+                        if (purchase.note.isNotBlank()) Text("Catatan: ${purchase.note}", color = SupplierMuted, fontSize = 11.sp)
+                    }
+                }
+            }
+        }
+    }
+    if (addPurchase) PurchaseEditor(suppliers, products, error, onDismiss = { addPurchase = false }) { purchase ->
+        scope.launch {
+            try {
+                db.supplierDao().recordPurchase(purchase)
+                AuditLogger.record(context, "Purchasing", purchase.productId.toString(), "CREATE", "Pembelian ${purchase.quantity} unit produk dari ${purchase.supplierId}, total Rp${purchase.totalCost}.")
+                addPurchase = false
+                error = null
+            } catch (e: Exception) { error = e.message ?: "Pembelian gagal disimpan." }
+        }
+    }
+}
