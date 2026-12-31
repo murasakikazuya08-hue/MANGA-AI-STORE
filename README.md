@@ -28,3 +28,7 @@ Buka proyek ini menggunakan Android Studio dengan JDK 17 dan Android SDK yang se
 
 ## Scope
 Android dikerjakan terlebih dahulu. Versi Windows ditunda sampai aplikasi Android siap diuji.
+
+## Audit Log
+
+The admin activity log is stored locally in Room database schema version 7. The app records product creation, stock movements, warehouse creation, order creation and status changes, finance entries, shipment archive create/delete, marketplace listing create/update/delete, supplier creation, and stock purchases. Audit log records can be exported to XLSX from the Reports screen.
