@@ -91,6 +91,7 @@ fun OrdersScreen() {
                             scope.launch {
                                 if (statusKind == "SHIPPING") dao.updateShippingStatus(order.id, choice)
                                 else dao.updatePaymentStatus(order.id, choice)
+                                AuditLogger.record(context, "Pesanan", order.id.toString(), "UPDATE", "${if (statusKind == "SHIPPING") "Status pengiriman" else "Status pembayaran"} pesanan ${order.orderNumber} diubah menjadi $choice.")
                                 editingOrder = null
                             }
                         }, modifier = Modifier.fillMaxWidth()) { Text(choice, modifier = Modifier.fillMaxWidth()) }
@@ -119,6 +120,7 @@ fun OrdersScreen() {
                     if (number.isNotBlank() && customer.isNotBlank() && total != null && total >= 0) {
                         scope.launch {
                             dao.insertOrder(OrderEntity(orderNumber = number.trim(), customerName = customer.trim(), marketplace = marketplace.trim().ifBlank { "Manual" }, totalAmount = total))
+                            AuditLogger.record(context, "Pesanan", number.trim(), "CREATE", "Menambahkan pesanan ${number.trim()} untuk ${customer.trim()}.")
                             number = ""; customer = ""; amount = ""; showAdd = false
                         }
                     }
@@ -234,6 +236,7 @@ fun FinanceScreen() {
                     if (value != null && value > 0) {
                         scope.launch {
                             dao.insertFinanceEntry(FinanceEntryEntity(entryType = type, category = category, amount = value, note = note.trim()))
+                            AuditLogger.record(context, "Keuangan", "", "CREATE", "Mencatat $type kategori $category sebesar Rp$value.")
                             category = "Penjualan"; amount = ""; note = ""; showAdd = false
                         }
                     }
