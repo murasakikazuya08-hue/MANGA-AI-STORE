@@ -33,7 +33,8 @@ fun ExportScreen() {
         ExportOption("finance", "Laporan Keuangan", "Omzet, biaya, modal, kategori, dan catatan transaksi.", "Keuangan"),
         ExportOption("inventory", "Laporan Inventori", "Daftar produk, SKU, harga, stok, dan riwayat pergerakan.", "Inventori"),
         ExportOption("orders", "Laporan Pesanan", "Nomor pesanan, pelanggan, marketplace, nominal, dan status.", "Pesanan"),
-        ExportOption("receipts", "Arsip Resi", "Nomor resi, marketplace, kurir, sumber scan, dan pesanan terkait.", "Arsip_Resi")
+        ExportOption("receipts", "Arsip Resi", "Nomor resi, marketplace, kurir, sumber scan, dan pesanan terkait.", "Arsip_Resi"),
+        ExportOption("marketplace", "Laporan Marketplace", "Status listing produk Shopee dan TikTok Shop.", "Marketplace")
     )
     var pending by remember { mutableStateOf<ExportOption?>(null) }
     var message by remember { mutableStateOf("Pilih laporan untuk membuat file Excel (.xlsx).") }
@@ -75,12 +76,22 @@ fun ExportScreen() {
                                 add(listOf(o.id, o.orderNumber, o.customerName, o.marketplace, o.totalAmount, o.shippingStatus, o.paymentStatus, dateText(o.createdAtUtc)))
                             }
                         }
-                        else -> {
+                        "receipts" -> {
                             val orders = db.businessDao().getAllOrdersForExport().associateBy { it.id }
                             buildList {
                                 add(listOf("ID", "Nomor Resi", "Marketplace", "Kurir", "Sumber", "ID Pesanan", "Nomor Pesanan", "Waktu (UTC)"))
                                 db.shipmentScanDao().getAllForExport().forEach { s ->
                                     add(listOf(s.id, s.trackingNumber, s.marketplace, s.carrier, s.scanSource, s.orderId ?: "", s.orderId?.let { orders[it]?.orderNumber } ?: "", dateText(s.createdAtUtc)))
+                                }
+                            }
+                        }
+                        else -> {
+                            val products = db.inventoryDao().getAllProductsForExport().associateBy { it.id }
+                            buildList {
+                                add(listOf("ID", "SKU", "Produk", "Marketplace", "Status", "URL Listing", "Catatan", "Diperbarui (UTC)"))
+                                db.marketplaceListingDao().getAllForExport().forEach { listing ->
+                                    val product = products[listing.productId]
+                                    add(listOf(listing.id, product?.sku ?: "", product?.name ?: "Produk dihapus", listing.marketplace, listing.status, listing.listingUrl, listing.note, dateText(listing.updatedAtUtc)))
                                 }
                             }
                         }
