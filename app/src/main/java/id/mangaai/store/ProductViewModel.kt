@@ -43,6 +43,7 @@ class ProductViewModel(application: Application) : AndroidViewModel(application)
                         stock = stock
                     )
                 )
+                AuditLogger.record(getApplication(), "Produk", sku, "CREATE", "Menambahkan produk $name (SKU $sku).")
                 onResult(null)
             } catch (error: Exception) {
                 onResult(error.message ?: "Produk gagal disimpan.")
