@@ -23,9 +23,10 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         AttendanceEntity::class,
         KpiEntity::class,
         WarehouseLocationEntity::class,
-        ProductRackAssignmentEntity::class
+        ProductRackAssignmentEntity::class,
+        StockOpnameEntity::class
     ],
-    version = 13,
+    version = 14,
     exportSchema = false
 )
 abstract class StoreDatabase : RoomDatabase() {
@@ -123,6 +124,15 @@ abstract class StoreDatabase : RoomDatabase() {
             }
         }
 
+
+        private val MIGRATION_13_14 = object : Migration(13, 14) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("CREATE TABLE IF NOT EXISTS stock_opname_records (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, productId INTEGER NOT NULL, locationId INTEGER, systemQty INTEGER NOT NULL, countedQty INTEGER NOT NULL, difference INTEGER NOT NULL, note TEXT NOT NULL, createdAtUtc INTEGER NOT NULL)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_stock_opname_records_productId ON stock_opname_records(productId)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_stock_opname_records_createdAtUtc ON stock_opname_records(createdAtUtc)")
+            }
+        }
+
         @Volatile private var INSTANCE: StoreDatabase? = null
 
         fun getInstance(context: Context): StoreDatabase =
@@ -132,7 +142,7 @@ abstract class StoreDatabase : RoomDatabase() {
                     StoreDatabase::class.java,
                     "manga_ai_store.db"
                 )
-                    .addMigrations(MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13)
+                    .addMigrations(MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14)
                     .build()
                     .also { INSTANCE = it }
             }
