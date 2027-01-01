@@ -126,27 +126,27 @@ fun ExportScreen() {
         }
     }
 
-    Column(Modifier.fillMaxSize().background(Color(0xFF090D14)).padding(20.dp).verticalScroll(rememberScrollState())) {
-        Text("Laporan & Ekspor", color = Color(0xFF42D9FF), fontSize = 13.sp, fontWeight = FontWeight.Bold)
-        Text("Ekspor Excel", color = Color.White, fontSize = 27.sp, fontWeight = FontWeight.Bold)
-        Text("Simpan laporan toko dalam format .xlsx yang dapat dibuka di Excel atau aplikasi spreadsheet.", color = Color(0xFF91A4B8), fontSize = 13.sp)
+    Column(Modifier.fillMaxSize().background(Color(0xFFF4F7FB)).padding(20.dp).verticalScroll(rememberScrollState())) {
+        Text("Laporan & Ekspor", color = Color(0xFF367CF6), fontSize = 13.sp, fontWeight = FontWeight.Bold)
+        Text("Ekspor Excel", color = Color(0xFF172033), fontSize = 27.sp, fontWeight = FontWeight.Bold)
+        Text("Simpan laporan toko dalam format .xlsx yang dapat dibuka di Excel atau aplikasi spreadsheet.", color = Color(0xFF778399), fontSize = 13.sp)
         Spacer(Modifier.height(18.dp))
-        Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF111925)), shape = RoundedCornerShape(16.dp)) {
+        Card(colors = CardDefaults.cardColors(containerColor = Color(0xFFFFFFFF)), shape = RoundedCornerShape(16.dp)) {
             Column(Modifier.fillMaxWidth().padding(14.dp)) {
-                Text("Status ekspor", color = Color.White, fontWeight = FontWeight.SemiBold)
+                Text("Status ekspor", color = Color(0xFF172033), fontWeight = FontWeight.SemiBold)
                 Spacer(Modifier.height(6.dp))
-                Text(message, color = Color(0xFF42D9FF), fontSize = 12.sp)
+                Text(message, color = Color(0xFF367CF6), fontSize = 12.sp)
                 if (busy) { Spacer(Modifier.height(8.dp)); LinearProgressIndicator(modifier = Modifier.fillMaxWidth()) }
             }
         }
         Spacer(Modifier.height(16.dp))
         LazyColumn(modifier = Modifier.heightIn(max = 460.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             items(options, key = { it.key }) { option ->
-                Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF111925)), shape = RoundedCornerShape(16.dp)) {
+                Card(colors = CardDefaults.cardColors(containerColor = Color(0xFFFFFFFF)), shape = RoundedCornerShape(16.dp)) {
                     Column(Modifier.fillMaxWidth().padding(15.dp)) {
-                        Text(option.title, color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
+                        Text(option.title, color = Color(0xFF172033), fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
                         Spacer(Modifier.height(4.dp))
-                        Text(option.description, color = Color(0xFF91A4B8), fontSize = 12.sp)
+                        Text(option.description, color = Color(0xFF778399), fontSize = 12.sp)
                         Spacer(Modifier.height(10.dp))
                         Button(
                             onClick = {
@@ -155,14 +155,14 @@ fun ExportScreen() {
                                 createFile.launch("MangaAIStore_${option.filePrefix}_$stamp.xlsx")
                             },
                             enabled = !busy,
-                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF42D9FF), contentColor = Color(0xFF090D14))
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF367CF6), contentColor = Color(0xFFF4F7FB))
                         ) { Text("Ekspor .xlsx") }
                     }
                 }
             }
         }
         Spacer(Modifier.height(8.dp))
-        Text("Laporan marketplace mencakup status listing yang sudah dicatat di menu Market.", color = Color(0xFF91A4B8), fontSize = 11.sp)
+        Text("Laporan marketplace mencakup status listing yang sudah dicatat di menu Market.", color = Color(0xFF778399), fontSize = 11.sp)
     }
 }
 
