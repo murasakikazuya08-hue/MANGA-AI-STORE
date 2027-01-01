@@ -22,6 +22,12 @@ interface InventoryDao {
     @Insert
     suspend fun insertWarehouse(warehouse: WarehouseEntity): Long
 
+    @Insert
+    suspend fun insertWarehouseLocation(location: WarehouseLocationEntity): Long
+
+    @Query("SELECT * FROM warehouse_locations WHERE warehouseId = :warehouseId ORDER BY rackCode COLLATE NOCASE")
+    fun observeLocations(warehouseId: Long): Flow<List<WarehouseLocationEntity>>
+
     @Query("SELECT * FROM warehouses ORDER BY name COLLATE NOCASE")
     suspend fun getWarehouses(): List<WarehouseEntity>
 
