@@ -16,6 +16,19 @@ data class ProductRackAssignmentWithNames(
     val rackCode: String
 )
 
+data class StockOpnameWithProduct(
+    val id: Long,
+    val productId: Long,
+    val locationId: Long?,
+    val systemQty: Int,
+    val countedQty: Int,
+    val difference: Int,
+    val note: String,
+    val createdAtUtc: Long,
+    val productName: String,
+    val rackCode: String
+)
+
 data class StockMovementWithProduct(
     val id: Long,
     val productId: Long,
@@ -92,6 +105,33 @@ interface InventoryDao {
     @Query("UPDATE products SET stock = stock + :delta WHERE id = :productId AND stock + :delta >= 0")
     suspend fun applyStockDelta(productId: Long, delta: Int): Int
 
+
+
+    @Query("SELECT r.*, p.name AS productName, COALESCE(l.rackCode, 'Stok keseluruhan') AS rackCode FROM stock_opname_records r INNER JOIN products p ON p.id = r.productId LEFT JOIN warehouse_locations l ON l.id = r.locationId ORDER BY r.createdAtUtc DESC")
+    fun observeStockOpname(): Flow<List<StockOpnameWithProduct>>
+
+    @Transaction
+    suspend fun saveStockOpname(productId: Long, locationId: Long?, countedQty: Int, note: String): Boolean {
+        require(countedQty >= 0) { "Hasil hitung tidak boleh negatif." }
+        val product = getProductForOpname(productId) ?: return false
+        val rack = if (locationId != null) findRackAssignment(productId, locationId) else null
+        if (locationId != null && getWarehouseIdForLocation(locationId) == null) return false
+        val systemQty = if (locationId == null) product.stock else (rack?.quantity ?: 0)
+        val difference = countedQty - systemQty
+        if (difference != 0 && applyStockDelta(productId, difference) == 0) return false
+        if (locationId != null) {
+            if (rack == null) saveRackAssignment(ProductRackAssignmentEntity(productId = productId, locationId = locationId, quantity = countedQty))
+            else updateRackQuantity(rack.id, countedQty, System.currentTimeMillis())
+        }
+        insertStockOpname(StockOpnameEntity(productId = productId, locationId = locationId, systemQty = systemQty, countedQty = countedQty, difference = difference, note = note.trim()))
+        return true
+    }
+
+    @Query("SELECT * FROM products WHERE id = :productId LIMIT 1")
+    suspend fun getProductForOpname(productId: Long): ProductEntity?
+
+    @Insert
+    suspend fun insertStockOpname(record: StockOpnameEntity): Long
 
     @Transaction
     suspend fun recordMovementAtRack(movement: StockMovementEntity, locationId: Long): Boolean {
