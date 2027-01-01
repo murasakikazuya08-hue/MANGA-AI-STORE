@@ -63,6 +63,7 @@ fun InventoryScreen() {
     var rackWarehouseId by remember { mutableStateOf<Long?>(null) }
     var rackCode by remember { mutableStateOf("") }
     var rackDescription by remember { mutableStateOf("") }
+    var rackCapacity by remember { mutableStateOf("0") }
     var rackError by remember { mutableStateOf<String?>(null) }
     var showAssignRackDialog by remember { mutableStateOf(false) }
     var assignProductId by remember { mutableStateOf<Long?>(null) }
@@ -607,9 +608,11 @@ fun InventoryScreen() {
                     if (productId == null || locationId == null || qty == null || qty < 0) { assignError = "Pilih rak dan masukkan jumlah unit yang valid." }
                     else {
                         scope.launch {
-                            db.inventoryDao().saveRackAssignment(ProductRackAssignmentEntity(productId = productId, locationId = locationId, quantity = qty))
-                            AuditLogger.record(context, "Lokasi Produk", productId.toString(), "UPSERT", "Penempatan produk diperbarui pada rak " + (allLocations.firstOrNull { it.id == locationId }?.rackCode ?: locationId) + ", jumlah " + qty + " unit.")
-                            showAssignRackDialog = false
+                            val saved = db.inventoryDao().saveRackAssignmentWithinCapacity(ProductRackAssignmentEntity(productId = productId, locationId = locationId, quantity = qty))
+                            if (saved) {
+                                AuditLogger.record(context, "Lokasi Produk", productId.toString(), "UPSERT", "Penempatan produk diperbarui pada rak " + (allLocations.firstOrNull { it.id == locationId }?.rackCode ?: locationId) + ", jumlah " + qty + " unit.")
+                                showAssignRackDialog = false
+                            } else assignError = "Kapasitas rak terlampaui. Kurangi jumlah atau pilih rak lain."
                         }
                     }
                 }) { Text("Simpan") }
@@ -627,15 +630,18 @@ fun InventoryScreen() {
                     Text("Gudang: " + (warehouses.firstOrNull { it.id == rackWarehouseId }?.name ?: "-"), color = InventoryMuted)
                     OutlinedTextField(rackCode, { rackCode = it }, label = { Text("Kode rak (contoh: A-01)") }, singleLine = true)
                     OutlinedTextField(rackDescription, { rackDescription = it }, label = { Text("Keterangan (opsional)") })
+                    OutlinedTextField(rackCapacity, { rackCapacity = it.filter(Char::isDigit) }, label = { Text("Kapasitas unit (0 = tanpa batas)") }, singleLine = true)
                     rackError?.let { Text(it, color = Color.Red, fontSize = 12.sp) }
                 }
             },
             confirmButton = {
                 TextButton(onClick = {
                     val warehouseId = rackWarehouseId
+                    val capacity = rackCapacity.toIntOrNull()
                     if (warehouseId == null || rackCode.isBlank()) { rackError = "Pilih gudang dan isi kode rak."; return@TextButton }
+                    if (capacity == null || capacity < 0) { rackError = "Kapasitas harus berupa angka nol atau lebih."; return@TextButton }
                     scope.launch {
-                        db.inventoryDao().insertWarehouseLocation(WarehouseLocationEntity(warehouseId = warehouseId, rackCode = rackCode.trim(), description = rackDescription.trim()))
+                        db.inventoryDao().insertWarehouseLocation(WarehouseLocationEntity(warehouseId = warehouseId, rackCode = rackCode.trim(), description = rackDescription.trim(), capacity = capacity))
                         AuditLogger.record(context, "Lokasi Rak", warehouseId.toString(), "CREATE", "Menambahkan rak " + rackCode.trim() + " pada gudang " + (warehouses.firstOrNull { it.id == warehouseId }?.name ?: warehouseId))
                         showRackDialog = false
                     }
