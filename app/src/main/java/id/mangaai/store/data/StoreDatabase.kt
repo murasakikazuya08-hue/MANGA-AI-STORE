@@ -24,9 +24,10 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         KpiEntity::class,
         WarehouseLocationEntity::class,
         ProductRackAssignmentEntity::class,
-        StockOpnameEntity::class
+        StockOpnameEntity::class,
+        PurchaseOrderChecklistEntity::class
     ],
-    version = 15,
+    version = 16,
     exportSchema = false
 )
 abstract class StoreDatabase : RoomDatabase() {
@@ -38,6 +39,7 @@ abstract class StoreDatabase : RoomDatabase() {
     abstract fun supplierDao(): SupplierDao
     abstract fun auditLogDao(): AuditLogDao
     abstract fun hrdDao(): HrdDao
+    abstract fun purchaseOrderChecklistDao(): PurchaseOrderChecklistDao
 
     companion object {
         private val MIGRATION_3_4 = object : Migration(3, 4) {
@@ -140,6 +142,14 @@ abstract class StoreDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_15_16 = object : Migration(15, 16) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("CREATE TABLE IF NOT EXISTS purchase_order_checklists (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, poNumber TEXT NOT NULL, supplierName TEXT NOT NULL, itemSummary TEXT NOT NULL, quantity INTEGER NOT NULL, estimatedTotal INTEGER NOT NULL, orderDateUtc INTEGER NOT NULL, expectedDateUtc INTEGER NOT NULL, supplierConfirmed INTEGER NOT NULL, invoiceReceived INTEGER NOT NULL, goodsReceived INTEGER NOT NULL, quantityChecked INTEGER NOT NULL, qualityChecked INTEGER NOT NULL, stockPosted INTEGER NOT NULL, note TEXT NOT NULL, createdAtUtc INTEGER NOT NULL, updatedAtUtc INTEGER NOT NULL)")
+                db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_purchase_order_checklists_poNumber ON purchase_order_checklists(poNumber)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_purchase_order_checklists_updatedAtUtc ON purchase_order_checklists(updatedAtUtc)")
+            }
+        }
+
         @Volatile private var INSTANCE: StoreDatabase? = null
 
         fun getInstance(context: Context): StoreDatabase =
@@ -149,7 +159,7 @@ abstract class StoreDatabase : RoomDatabase() {
                     StoreDatabase::class.java,
                     "manga_ai_store.db"
                 )
-                    .addMigrations(MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15)
+                    .addMigrations(MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15, MIGRATION_15_16)
                     .build()
                     .also { INSTANCE = it }
             }
