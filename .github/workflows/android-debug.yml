@@ -27,9 +27,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p employee/src/main/assets /tmp/mobilefacenet
-          curl -fL --retry 3 --retry-delay 2 \\
-            https://qaihub-public-assets.s3.us-west-2.amazonaws.com/qai-hub-models/models/mobile_facenet/releases/v0.70.0/mobile_facenet-tflite-float.zip \\
-            -o /tmp/mobilefacenet/model.zip
+          curl -fL --retry 3 --retry-delay 2 "https://qaihub-public-assets.s3.us-west-2.amazonaws.com/qai-hub-models/models/mobile_facenet/releases/v0.70.0/mobile_facenet-tflite-float.zip" -o /tmp/mobilefacenet/model.zip
           unzip -q /tmp/mobilefacenet/model.zip -d /tmp/mobilefacenet/unpacked
           echo "Files in model archive:"
           find /tmp/mobilefacenet/unpacked -maxdepth 4 -type f -printf '%p (%s bytes)\\n'
