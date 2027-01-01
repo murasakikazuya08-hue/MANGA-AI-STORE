@@ -24,10 +24,10 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-private val MarketBg = Color(0xFF090D14)
-private val MarketCard = Color(0xFF111925)
-private val MarketCyan = Color(0xFF42D9FF)
-private val MarketMuted = Color(0xFF91A4B8)
+private val MarketBg = Color(0xFFF4F7FB)
+private val MarketCard = Color(0xFFFFFFFF)
+private val MarketCyan = Color(0xFF367CF6)
+private val MarketMuted = Color(0xFF778399)
 
 private val listingStatuses = listOf(
     "NOT_UPLOADED" to "Belum di-upload",
@@ -51,7 +51,7 @@ fun MarketplaceScreen() {
 
     Column(Modifier.fillMaxSize().background(MarketBg).padding(18.dp).verticalScroll(rememberScrollState())) {
         Text("MARKETPLACE TRACKER", color = MarketCyan, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-        Text("Status Upload Produk", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Bold)
+        Text("Status Upload Produk", color = Color(0xFF172033), fontSize = 25.sp, fontWeight = FontWeight.Bold)
         Text("Pantau proses listing Shopee dan TikTok Shop.", color = MarketMuted, fontSize = 12.sp)
         Spacer(Modifier.height(14.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -67,7 +67,7 @@ fun MarketplaceScreen() {
         if (listings.isEmpty()) {
             Card(colors = CardDefaults.cardColors(containerColor = MarketCard), shape = RoundedCornerShape(16.dp)) {
                 Column(Modifier.fillMaxWidth().padding(18.dp)) {
-                    Text("Belum ada produk yang dilacak", color = Color.White, fontWeight = FontWeight.SemiBold)
+                    Text("Belum ada produk yang dilacak", color = Color(0xFF172033), fontWeight = FontWeight.SemiBold)
                     Text("Tambahkan produk dan pilih marketplace untuk mulai mencatat status upload.", color = MarketMuted, fontSize = 12.sp)
                 }
             }
@@ -76,7 +76,7 @@ fun MarketplaceScreen() {
                 items(listings, key = { it.id }) { item ->
                     Card(colors = CardDefaults.cardColors(containerColor = MarketCard), shape = RoundedCornerShape(15.dp)) {
                         Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                            Text(item.productName, color = Color.White, fontWeight = FontWeight.SemiBold)
+                            Text(item.productName, color = Color(0xFF172033), fontWeight = FontWeight.SemiBold)
                             Text("SKU: ${item.sku} • ${item.marketplace}", color = MarketMuted, fontSize = 12.sp)
                             Text(listingStatuses.firstOrNull { it.first == item.status }?.second ?: item.status,
                                 color = statusColor(item.status), fontWeight = FontWeight.Bold, fontSize = 13.sp)
@@ -194,7 +194,7 @@ private fun StatusSummary(label: String, count: Int, modifier: Modifier) {
     Card(modifier = modifier, colors = CardDefaults.cardColors(containerColor = MarketCard), shape = RoundedCornerShape(12.dp)) {
         Column(Modifier.padding(10.dp)) {
             Text(label, color = MarketMuted, fontSize = 9.sp)
-            Text(count.toString(), color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            Text(count.toString(), color = Color(0xFF172033), fontSize = 20.sp, fontWeight = FontWeight.Bold)
         }
     }
 }
