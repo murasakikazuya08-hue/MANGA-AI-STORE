@@ -83,7 +83,7 @@ private fun MangaStoreApp() {
     var selectedTab by remember { mutableIntStateOf(0) }
     val drawerState = androidx.compose.material3.rememberDrawerState(androidx.compose.material3.DrawerValue.Closed)
     val scope = rememberCoroutineScope()
-    val labels = listOf("Beranda", "Produk", "Stok & Gudang", "Pesanan", "Keuangan", "Scan Resi", "Marketplace", "Supplier", "Purchasing", "Laporan", "Aktivitas", "HRD")
+    val labels = listOf("Beranda", "Produk", "Stok & Gudang", "Pesanan", "Keuangan", "Scanner", "Marketplace", "Supplier", "Purchasing", "Laporan", "Aktivitas", "HRD")
     val icons = listOf(
         Icons.Default.Inventory2, Icons.Default.Storefront, Icons.Default.Warehouse,
         Icons.Default.ReceiptLong, Icons.Default.AccountBalanceWallet, Icons.Default.ReceiptLong,
