@@ -6,6 +6,7 @@ import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -174,7 +175,7 @@ private fun DashboardContent(padding: androidx.compose.foundation.layout.Padding
     )
     Column(
         modifier = Modifier.fillMaxSize().background(Background).padding(padding)
-            .padding(horizontal = 20.dp, vertical = 18.dp)
+            .padding(horizontal = 20.dp, vertical = 18.dp).verticalScroll(rememberScrollState())
     ) {
         Text("MANGA AI STORE", color = Cyan, fontSize = 13.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(8.dp))
@@ -195,11 +196,16 @@ private fun DashboardContent(padding: androidx.compose.foundation.layout.Padding
         Spacer(Modifier.height(24.dp))
         Text("Menu utama", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
         Spacer(Modifier.height(12.dp))
-        LazyVerticalGrid(
-            columns = GridCells.Fixed(2),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) { items(menus) { MenuCard(it) { onNavigate(it.destination) } } }
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            menus.chunked(2).forEach { rowMenus ->
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    rowMenus.forEach { menu ->
+                        Box(Modifier.weight(1f)) { MenuCard(menu) { onNavigate(menu.destination) } }
+                    }
+                    if (rowMenus.size == 1) Spacer(Modifier.weight(1f))
+                }
+            }
+        }
     }
 }
 
