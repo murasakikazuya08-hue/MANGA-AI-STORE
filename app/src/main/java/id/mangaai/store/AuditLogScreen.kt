@@ -26,33 +26,33 @@ fun AuditLogScreen() {
     val db = remember { StoreDatabase.getInstance(context) }
     val logs by db.auditLogDao().observeRecent(500).collectAsState(initial = emptyList())
     val count by db.auditLogDao().observeCount().collectAsState(initial = 0)
-    Column(Modifier.fillMaxSize().background(Color(0xFF090D14)).padding(18.dp).verticalScroll(rememberScrollState())) {
-        Text("KEAMANAN & AKTIVITAS", color = Color(0xFF42D9FF), fontSize = 12.sp, fontWeight = FontWeight.Bold)
-        Text("Audit Log", color = Color.White, fontSize = 27.sp, fontWeight = FontWeight.Bold)
-        Text("Riwayat aktivitas admin yang tercatat di perangkat ini.", color = Color(0xFF91A4B8), fontSize = 12.sp)
+    Column(Modifier.fillMaxSize().background(Color(0xFFF4F7FB)).padding(18.dp).verticalScroll(rememberScrollState())) {
+        Text("KEAMANAN & AKTIVITAS", color = Color(0xFF367CF6), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+        Text("Audit Log", color = Color(0xFF172033), fontSize = 27.sp, fontWeight = FontWeight.Bold)
+        Text("Riwayat aktivitas admin yang tercatat di perangkat ini.", color = Color(0xFF778399), fontSize = 12.sp)
         Spacer(Modifier.height(14.dp))
-        Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF111925)), shape = RoundedCornerShape(14.dp)) {
+        Card(colors = CardDefaults.cardColors(containerColor = Color(0xFFFFFFFF)), shape = RoundedCornerShape(14.dp)) {
             Row(Modifier.fillMaxWidth().padding(15.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("Total aktivitas tercatat", color = Color(0xFF91A4B8), fontSize = 13.sp)
-                Text(count.toString(), color = Color(0xFF42D9FF), fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                Text("Total aktivitas tercatat", color = Color(0xFF778399), fontSize = 13.sp)
+                Text(count.toString(), color = Color(0xFF367CF6), fontWeight = FontWeight.Bold, fontSize = 18.sp)
             }
         }
         Spacer(Modifier.height(14.dp))
         if (logs.isEmpty()) {
-            Text("Belum ada aktivitas yang tercatat. Aktivitas akan muncul setelah pencatatan audit diaktifkan pada modul terkait.", color = Color(0xFF91A4B8), fontSize = 13.sp)
+            Text("Belum ada aktivitas yang tercatat. Aktivitas akan muncul setelah pencatatan audit diaktifkan pada modul terkait.", color = Color(0xFF778399), fontSize = 13.sp)
         } else {
             LazyColumn(modifier = Modifier.heightIn(max = 460.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
                 items(logs, key = { it.id }) { log ->
-                    Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF111925)), shape = RoundedCornerShape(13.dp)) {
+                    Card(colors = CardDefaults.cardColors(containerColor = Color(0xFFFFFFFF)), shape = RoundedCornerShape(13.dp)) {
                         Column(Modifier.fillMaxWidth().padding(13.dp)) {
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                Text(log.entityType, color = Color(0xFF42D9FF), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                Text(log.entityType, color = Color(0xFF367CF6), fontSize = 11.sp, fontWeight = FontWeight.Bold)
                                 Text(log.action, color = Color(0xFF39D98A), fontSize = 11.sp)
                             }
                             Spacer(Modifier.height(5.dp))
-                            Text(log.summary, color = Color.White, fontSize = 13.sp)
+                            Text(log.summary, color = Color(0xFF172033), fontSize = 13.sp)
                             Spacer(Modifier.height(5.dp))
-                            Text(SimpleDateFormat("dd MMM yyyy, HH:mm:ss", Locale("id", "ID")).format(Date(log.createdAtUtc)), color = Color(0xFF91A4B8), fontSize = 10.sp)
+                            Text(SimpleDateFormat("dd MMM yyyy, HH:mm:ss", Locale("id", "ID")).format(Date(log.createdAtUtc)), color = Color(0xFF778399), fontSize = 10.sp)
                         }
                     }
                 }
