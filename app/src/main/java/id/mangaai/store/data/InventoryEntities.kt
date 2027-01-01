@@ -33,3 +33,13 @@ data class WarehouseLocationEntity(
     val rackCode: String,
     val description: String = ""
 )
+
+
+@Entity(tableName = "product_rack_assignments", indices = [Index(value = ["productId"], unique = true), Index("locationId")])
+data class ProductRackAssignmentEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val productId: Long,
+    val locationId: Long,
+    val quantity: Int = 0,
+    val updatedAtUtc: Long = System.currentTimeMillis()
+)
