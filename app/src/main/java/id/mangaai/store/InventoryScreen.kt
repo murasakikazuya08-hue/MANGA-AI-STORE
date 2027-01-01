@@ -177,6 +177,28 @@ fun InventoryScreen() {
             Text("INVENTORY OVERVIEW", color = InventoryBlue, fontSize = 11.sp, fontWeight = FontWeight.Bold)
             Text("Dashboard Gudang", color = Color(0xFF172033), fontSize = 23.sp, fontWeight = FontWeight.Bold)
             Text("Ringkasan stok dan kapasitas penyimpanan secara langsung.", color = InventoryMuted, fontSize = 12.sp)
+            Spacer(Modifier.height(10.dp))
+            Text("Akses cepat", color = Color(0xFF172033), fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                listOf("Cek Stok", "Layout Rak", "Barang Masuk", "Barang Keluar").forEach { destination ->
+                    AssistChip(
+                        onClick = {
+                            activeSection = destination
+                            if (destination == "Barang Masuk" || destination == "Barang Keluar") {
+                                movementType = if (destination == "Barang Masuk") "IN" else "OUT"
+                                selectedProductId = null
+                                selectedWarehouseId = null
+                                selectedLocationId = null
+                                quantity = "1"
+                                note = ""
+                                error = null
+                                showDialog = true
+                            }
+                        },
+                        label = { Text(destination, fontSize = 11.sp) }
+                    )
+                }
+            }
             Spacer(Modifier.height(12.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 InventoryMetric("Produk", products.size.toString(), Modifier.weight(1f))
