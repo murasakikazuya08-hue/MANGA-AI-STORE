@@ -84,6 +84,7 @@ fun ProductScreen() {
                             Column(Modifier.weight(1f)) {
                                 Text(product.name, color = Color(0xFF172033), fontWeight = FontWeight.SemiBold)
                                 Text("SKU: ${product.sku} • ${product.category}", color = ProductMuted, fontSize = 12.sp)
+                                product.barcode?.takeIf { it.isNotBlank() }?.let { Text("Barcode: $it", color = ProductMuted, fontSize = 11.sp) }
                                 Spacer(Modifier.height(8.dp))
                                 Text(formatRupiah(product.sellingPrice), color = ProductCyan, fontWeight = FontWeight.Bold)
                                 Text("Stok: ${product.stock}", color = Color(0xFF172033), fontSize = 12.sp)
@@ -98,8 +99,8 @@ fun ProductScreen() {
     if (showAdd) {
         AddProductDialog(
             onDismiss = { showAdd = false },
-            onSave = { sku, name, category, cost, price, stock, photo, result ->
-                vm.addProduct(sku, name, category, cost, price, stock, photo, result)
+            onSave = { sku, name, category, cost, price, stock, photo, barcode, result ->
+                vm.addProduct(sku, name, category, cost, price, stock, photo, barcode, result)
             }
         )
     }
@@ -108,10 +109,11 @@ fun ProductScreen() {
 @Composable
 private fun AddProductDialog(
     onDismiss: () -> Unit,
-    onSave: (String, String, String, Long, Long, Int, String, (String?) -> Unit) -> Unit
+    onSave: (String, String, String, Long, Long, Int, String, String, (String?) -> Unit) -> Unit
 ) {
     val context = LocalContext.current
     var sku by remember { mutableStateOf("") }
+    var barcode by remember { mutableStateOf("") }
     var name by remember { mutableStateOf("") }
     var gender by remember { mutableStateOf("MALE") }
     var productType by remember { mutableStateOf("T-SHIRT") }
@@ -153,6 +155,8 @@ private fun AddProductDialog(
                     Text(if (photoUri == null) "Pilih Foto Produk" else "Ganti Foto Produk")
                 }
                 OutlinedTextField(sku, { sku = it }, label = { Text("SKU") }, singleLine = true)
+                OutlinedTextField(barcode, { barcode = it }, label = { Text("Barcode (opsional)") }, singleLine = true)
+                Text("Kosongkan jika belum memiliki barcode. Barcode harus unik untuk setiap produk.", color = ProductMuted, fontSize = 11.sp)
                 OutlinedTextField(name, { name = it }, label = { Text("Nama produk") }, singleLine = true)
                 Text("KATEGORI UTAMA", color = ProductCyan, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -195,7 +199,7 @@ private fun AddProductDialog(
                     if (costValue == null || priceValue == null || stockValue == null) {
                         error = "Harga dan stok harus berupa angka yang valid."
                     } else {
-                        onSave(sku, name, category, costValue, priceValue, stockValue, photoUri.orEmpty()) { message ->
+                        onSave(sku, name, category, costValue, priceValue, stockValue, photoUri.orEmpty(), barcode) { message ->
                             if (message == null) onDismiss() else error = message
                         }
                     }
