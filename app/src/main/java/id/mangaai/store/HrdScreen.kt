@@ -22,6 +22,9 @@ import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import android.util.Base64
+import java.security.KeyFactory
+import java.security.spec.X509EncodedKeySpec
 
 private val HBG=Color(0xFFF4F7FB)
 private val HCARD=Color(0xFFFFFFFF)
@@ -56,6 +59,7 @@ private val HMUTED=Color(0xFF778399)
  var showSelfieCamera by remember{mutableStateOf(false)}
  var faceEmployeeId by remember{mutableStateOf("")}
  var showFaceCamera by remember{mutableStateOf(false)}
+ var showPairingScanner by remember{mutableStateOf(false)}
  val today=SimpleDateFormat("EEEE, dd MMMM yyyy",Locale.getDefault()).format(Date())
  val todayKey=SimpleDateFormat("yyyy-MM-dd",Locale.getDefault()).format(Date())
 
@@ -197,6 +201,31 @@ private val HMUTED=Color(0xFF778399)
      }
     }
     Button(enabled=faceEmployeeId.toLongOrNull()!=null&&!showFaceCamera,modifier=Modifier.fillMaxWidth(),onClick={showFaceCamera=true;info=""}){Text(if(faceProfiles.any{it.employeeId==faceEmployeeId.toLongOrNull()})"Ambil Ulang Foto Wajah" else "Daftarkan Wajah dengan Kamera Depan")}
+    OutlinedButton(enabled=faceEmployeeId.toLongOrNull()!=null,modifier=Modifier.fillMaxWidth(),onClick={showPairingScanner=true;info=""}){Text("Pasangkan HP Employee dengan QR")}
+    if(showPairingScanner){
+     FacePairingScanner(
+      onDismiss={showPairingScanner=false},
+      onScanned={raw->
+       showPairingScanner=false
+       val parts=raw.split("|")
+       val selected=employees.firstOrNull{it.id==faceEmployeeId.toLongOrNull()}
+       try{
+        require(parts.size==5&&parts[0]=="MANGA_AI_PAIR"&&parts[1]=="1"){"QR tidak dikenali."}
+        require(selected!=null&&parts[2]==selected.employeeCode){"Kode pegawai pada QR tidak cocok dengan pilihan Admin."}
+        require(parts[3].isNotBlank()){"ID perangkat kosong."}
+        val bytes=Base64.decode(parts[4],Base64.DEFAULT)
+        val publicKey=KeyFactory.getInstance("RSA").generatePublic(X509EncodedKeySpec(bytes))
+        require(publicKey.algorithm=="RSA"){"Kunci perangkat tidak valid."}
+        ctx.getSharedPreferences("hrd_face_pairing",android.content.Context.MODE_PRIVATE).edit()
+         .putString("employee_${selected!!.id}_device_id",parts[3])
+         .putString("employee_${selected.id}_public_key",parts[4])
+         .apply()
+        AuditLogger.record(ctx,"HRD Daftar Wajah",selected.id.toString(),"PAIR_DEVICE","Memasangkan perangkat Employee secara offline")
+        info="Perangkat Employee berhasil dipasangkan. Kunci publik tersimpan di perangkat Admin."
+       }catch(e:Exception){info="QR gagal diproses: "+(e.message?: "format tidak valid")}
+      }
+     )
+    }
     if(showFaceCamera){
      AttendanceSelfieCamera(
       instruction="Posisikan satu wajah menghadap kamera, dengan pencahayaan cukup dan tanpa penutup wajah.",
