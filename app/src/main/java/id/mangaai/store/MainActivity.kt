@@ -63,10 +63,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
 
-private val Background = Color(0xFF090D14)
-private val SurfaceDark = Color(0xFF111925)
-private val Cyan = Color(0xFF42D9FF)
-private val Muted = Color(0xFF91A4B8)
+private val Background = Color(0xFFF4F7FB)
+private val SurfaceDark = Color(0xFFFFFFFF)
+private val Cyan = Color(0xFF367CF6)
+private val Muted = Color(0xFF778399)
 private val Green = Color(0xFF39D98A)
 
 class MainActivity : ComponentActivity() {
@@ -94,7 +94,7 @@ private fun MangaStoreApp() {
     ModalNavigationDrawer(
         drawerState = drawerState,
         drawerContent = {
-            ModalDrawerSheet(drawerContainerColor = SurfaceDark, drawerContentColor = Color.White) {
+            ModalDrawerSheet(drawerContainerColor = SurfaceDark, drawerContentColor = Color(0xFF172033)) {
                 Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 22.dp)) {
                     Text("MANGA AI STORE", color = Cyan, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                     Text("Menu utama aplikasi", color = Muted, fontSize = 12.sp)
@@ -114,7 +114,7 @@ private fun MangaStoreApp() {
                             selectedIconColor = Cyan,
                             selectedTextColor = Cyan,
                             unselectedIconColor = Muted,
-                            unselectedTextColor = Color.White
+                            unselectedTextColor = Color(0xFF172033)
                         )
                     )
                 }
@@ -126,7 +126,7 @@ private fun MangaStoreApp() {
                 containerColor = Background,
                 topBar = {
                     TopAppBar(
-                        title = { Text(labels[selectedTab], color = Color.White, fontWeight = FontWeight.SemiBold) },
+                        title = { Text(labels[selectedTab], color = Color(0xFF172033), fontWeight = FontWeight.SemiBold) },
                         navigationIcon = {
                             IconButton(onClick = { scope.launch { drawerState.open() } }) {
                                 Icon(Icons.Default.Menu, contentDescription = "Buka menu fitur", tint = Cyan)
@@ -179,7 +179,7 @@ private fun DashboardContent(padding: androidx.compose.foundation.layout.Padding
     ) {
         Text("MANGA AI STORE", color = Cyan, fontSize = 13.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(8.dp))
-        Text("Dashboard", color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.Bold)
+        Text("Dashboard", color = Color(0xFF172033), fontSize = 28.sp, fontWeight = FontWeight.Bold)
         Text("Ringkasan toko hari ini", color = Muted, fontSize = 13.sp)
         Spacer(Modifier.height(22.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -194,7 +194,7 @@ private fun DashboardContent(padding: androidx.compose.foundation.layout.Padding
         Spacer(Modifier.height(12.dp))
         SummaryCard("Arus Kas Bersih", dashboardRupiah(netCash), "Berdasarkan transaksi tercatat", Modifier.fillMaxWidth())
         Spacer(Modifier.height(24.dp))
-        Text("Menu utama", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+        Text("Menu utama", color = Color(0xFF172033), fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
         Spacer(Modifier.height(12.dp))
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             menus.chunked(2).forEach { rowMenus ->
@@ -214,7 +214,7 @@ private fun dashboardRupiah(value: Long): String = NumberFormat.getCurrencyInsta
 @Composable
 private fun PlaceholderScreen(title: String, description: String) {
     Column(Modifier.fillMaxSize().background(Background).padding(22.dp)) {
-        Text(title, color = Color.White, fontSize = 27.sp, fontWeight = FontWeight.Bold)
+        Text(title, color = Color(0xFF172033), fontSize = 27.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(8.dp))
         Text(description, color = Muted)
     }
@@ -227,7 +227,7 @@ private fun SummaryCard(title: String, value: String, caption: String, modifier:
         Column(Modifier.padding(15.dp)) {
             Text(title, color = Muted, fontSize = 11.sp)
             Spacer(Modifier.height(9.dp))
-            Text(value, color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+            Text(value, color = Color(0xFF172033), fontSize = 23.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(5.dp))
             Text(caption, color = Green, fontSize = 10.sp)
         }
@@ -242,7 +242,7 @@ private fun MenuCard(menu: DashboardMenu, onClick: () -> Unit) {
                 modifier = Modifier.size(42.dp).background(Cyan.copy(alpha = 0.13f), RoundedCornerShape(13.dp)),
                 contentAlignment = Alignment.Center
             ) { Icon(menu.icon, contentDescription = null, tint = Cyan) }
-            Text(menu.title, color = Color.White, fontWeight = FontWeight.SemiBold)
+            Text(menu.title, color = Color(0xFF172033), fontWeight = FontWeight.SemiBold)
             Text(menu.subtitle, color = Muted, fontSize = 11.sp)
         }
     }
