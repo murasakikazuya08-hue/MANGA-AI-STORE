@@ -22,4 +22,7 @@ interface ProductDao {
 
     @Query("SELECT * FROM products WHERE sku = :sku LIMIT 1")
     suspend fun findBySku(sku: String): ProductEntity?
+
+    @Query("SELECT * FROM products WHERE barcode = :barcode LIMIT 1")
+    suspend fun findByBarcode(barcode: String): ProductEntity?
 }
