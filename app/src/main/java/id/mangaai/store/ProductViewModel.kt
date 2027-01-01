@@ -30,6 +30,7 @@ class ProductViewModel(application: Application) : AndroidViewModel(application)
         sellingPrice: Long,
         stock: Int,
         photoUri: String,
+        barcode: String,
         onResult: (String?) -> Unit
     ) {
         viewModelScope.launch {
@@ -54,7 +55,8 @@ class ProductViewModel(application: Application) : AndroidViewModel(application)
                         costPrice = costPrice,
                         sellingPrice = sellingPrice,
                         stock = stock,
-                        photoUri = photoUri
+                        photoUri = photoUri,
+                        barcode = barcode.trim().ifBlank { null }
                     )
                 )
                 AuditLogger.record(getApplication(), "Produk", sku, "CREATE", "Menambahkan produk $name (SKU $sku) dengan foto.")
