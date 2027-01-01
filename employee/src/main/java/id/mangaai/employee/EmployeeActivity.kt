@@ -274,7 +274,6 @@ private fun EmployeeSelfieCamera(onCaptured: (String) -> Unit, onCancel: () -> U
                         val input = InputImage.fromFilePath(context, file.toUri())
                         detector.process(input)
                             .addOnSuccessListener { faces ->
-                                busy = false
                                 when {
                                     faces.size == 1 -> {
                                         validationMessage = "Mencocokkan wajah dengan profil pegawai..."
@@ -295,10 +294,12 @@ private fun EmployeeSelfieCamera(onCaptured: (String) -> Unit, onCancel: () -> U
                                         }
                                     }
                                     faces.isEmpty() -> {
+                                        busy = false
                                         file.delete()
                                         validationMessage = "Wajah tidak terdeteksi. Coba ambil selfie dengan pencahayaan cukup."
                                     }
                                     else -> {
+                                        busy = false
                                         file.delete()
                                         validationMessage = "Terdeteksi lebih dari satu wajah. Pastikan hanya pegawai yang terlihat."
                                     }
