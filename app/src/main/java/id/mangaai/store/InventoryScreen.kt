@@ -155,7 +155,7 @@ fun InventoryScreen() {
                                 if (location.description.isNotBlank()) Text("${location.rackCode}: ${location.description}", color = InventoryMuted, fontSize = 11.sp)
                             }
                         }
-                        TextButton(onClick = { rackWarehouseId = warehouse.id; rackCode = ""; rackDescription = ""; rackError = null; showRackDialog = true }) { Text("+ Tambah lokasi rak", color = InventoryBlue) }
+                        TextButton(onClick = { rackWarehouseId = warehouse.id; rackCode = ""; rackDescription = ""; rackCapacity = "0"; rackError = null; showRackDialog = true }) { Text("+ Tambah lokasi rak", color = InventoryBlue) }
                     }
                 }
             }
