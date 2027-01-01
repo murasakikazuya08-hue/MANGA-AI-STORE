@@ -43,3 +43,16 @@ data class ProductRackAssignmentEntity(
     val quantity: Int = 0,
     val updatedAtUtc: Long = System.currentTimeMillis()
 )
+
+
+@Entity(tableName = "stock_opname_records", indices = [Index("productId"), Index("createdAtUtc")])
+data class StockOpnameEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val productId: Long,
+    val locationId: Long?,
+    val systemQty: Int,
+    val countedQty: Int,
+    val difference: Int,
+    val note: String = "",
+    val createdAtUtc: Long = System.currentTimeMillis()
+)
