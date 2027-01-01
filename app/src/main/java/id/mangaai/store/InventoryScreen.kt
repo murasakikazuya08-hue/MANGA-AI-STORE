@@ -91,7 +91,7 @@ fun InventoryScreen() {
         Text("Pantau stok, barang masuk-keluar, mutasi, dan lokasi gudang.", color = InventoryMuted)
         Spacer(Modifier.height(14.dp))
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-            listOf("Cek Stok", "Scan Barcode", "Barang Masuk", "Barang Keluar", "Pindah Rak", "Stock Opname", "Riwayat Mutasi", "Gudang").forEach { section ->
+            listOf("Cek Stok", "Scan Barcode", "Barang Masuk", "Barang Keluar", "Pindah Rak", "Stock Opname", "Layout Rak", "Riwayat Mutasi", "Gudang").forEach { section ->
                 FilterChip(
                     selected = activeSection == section,
                     onClick = {
@@ -245,6 +245,66 @@ fun InventoryScreen() {
             }
         }
         Spacer(Modifier.height(14.dp))
+        }
+        if (activeSection == "Layout Rak") {
+            Text("WAREHOUSE RACK LAYOUT", color = InventoryBlue, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            Text("Peta lokasi penyimpanan", color = Color(0xFF172033), fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            Text("Lihat isi setiap rak dan pantau sebaran SKU dari satu layar.", color = InventoryMuted, fontSize = 12.sp)
+            Spacer(Modifier.height(12.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                InventoryMetric("Gudang", warehouses.size.toString(), Modifier.weight(1f))
+                InventoryMetric("Lokasi rak", allLocations.size.toString(), Modifier.weight(1f))
+                InventoryMetric("Penempatan SKU", rackAssignments.size.toString(), Modifier.weight(1f))
+            }
+            Spacer(Modifier.height(14.dp))
+            if (warehouses.isEmpty()) {
+                Text("Belum ada gudang. Tambahkan gudang melalui tab Gudang terlebih dahulu.", color = InventoryMuted, fontSize = 12.sp)
+            } else {
+                warehouses.forEach { warehouse ->
+                    val warehouseLocations = allLocations.filter { it.warehouseId == warehouse.id }
+                    Card(Modifier.fillMaxWidth().padding(bottom = 12.dp), colors = CardDefaults.cardColors(containerColor = InventoryCard), shape = RoundedCornerShape(16.dp)) {
+                        Column(Modifier.fillMaxWidth().padding(13.dp)) {
+                            Text(warehouse.name, color = Color(0xFF172033), fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                            if (warehouse.address.isNotBlank()) Text(warehouse.address, color = InventoryMuted, fontSize = 11.sp)
+                            Spacer(Modifier.height(10.dp))
+                            if (warehouseLocations.isEmpty()) {
+                                Text("Belum ada rak di gudang ini.", color = InventoryMuted, fontSize = 12.sp)
+                            } else {
+                                warehouseLocations.chunked(2).forEach { rackRow ->
+                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        rackRow.forEach { location ->
+                                            val contents = rackAssignments.filter { it.locationId == location.id }
+                                            Card(Modifier.weight(1f), colors = CardDefaults.cardColors(containerColor = Color(0xFFEAF2FF)), shape = RoundedCornerShape(12.dp)) {
+                                                Column(Modifier.fillMaxWidth().padding(10.dp)) {
+                                                    Text(location.rackCode, color = InventoryBlue, fontWeight = FontWeight.ExtraBold, fontSize = 16.sp)
+                                                    if (location.description.isNotBlank()) Text(location.description, color = InventoryMuted, fontSize = 10.sp)
+                                                    Spacer(Modifier.height(5.dp))
+                                                    Text("${contents.sumOf { it.quantity }} unit • ${contents.size} SKU", color = Color(0xFF172033), fontWeight = FontWeight.SemiBold, fontSize = 11.sp)
+                                                    if (contents.isEmpty()) Text("Kosong", color = InventoryMuted, fontSize = 10.sp)
+                                                    else contents.forEach { item ->
+                                                        Text("• ${item.productName}: ${item.quantity}", color = Color(0xFF40516B), fontSize = 10.sp, maxLines = 2)
+                                                    }
+                                                }
+                                            }
+                                        }
+                                        if (rackRow.size == 1) Spacer(Modifier.weight(1f))
+                                    }
+                                    Spacer(Modifier.height(8.dp))
+                                }
+                            }
+                            OutlinedButton(onClick = {
+                                rackWarehouseId = warehouse.id
+                                rackCode = ""
+                                rackDescription = ""
+                                rackError = null
+                                showRackDialog = true
+                            }, modifier = Modifier.fillMaxWidth()) { Text("+ Tambah rak di gudang ini") }
+                        }
+                    }
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+            Text("Catatan: Layout ini membaca penempatan SKU yang sama dengan menu Atur lokasi rak. Mutasi antar rak tetap tercatat di Riwayat Mutasi.", color = InventoryMuted, fontSize = 11.sp)
         }
         if (activeSection == "Riwayat Mutasi" || activeSection == "Cek Stok") {
         Text("Riwayat Pergerakan Stok • ${movements.size}", color = Color(0xFF172033), fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
