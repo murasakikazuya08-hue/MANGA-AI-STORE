@@ -188,7 +188,7 @@ fun InventoryScreen() {
             FilterChip(selected = onlyLowStock, onClick = { onlyLowStock = !onlyLowStock }, label = { Text("Stok menipis") })
         }
         val visibleProducts = products.filter { product ->
-            val matchesQuery = product.name.contains(searchQuery, ignoreCase = true) || product.sku.contains(searchQuery, ignoreCase = true)
+            val matchesQuery = product.name.contains(searchQuery, ignoreCase = true) || product.sku.contains(searchQuery, ignoreCase = true) || (product.barcode?.contains(searchQuery, ignoreCase = true) == true)
             matchesQuery && (!onlyLowStock || product.stock <= 5)
         }
         Spacer(Modifier.height(6.dp))
@@ -309,9 +309,9 @@ fun InventoryScreen() {
                     }
                     if (opnameScanning) {
                         CameraBarcodeScanner { code ->
-                            val match = products.firstOrNull { it.sku.equals(code.trim(), ignoreCase = true) }
+                            val match = products.firstOrNull { (it.sku.equals(code.trim(), ignoreCase = true) || it.barcode?.equals(code.trim(), ignoreCase = true) == true) }
                             if (match != null) { opnameProductId = match.id; opnameCountedQty = match.stock.toString(); opnameScanning = false; opnameError = null }
-                            else opnameError = "Barcode tidak cocok dengan SKU produk yang terdaftar."
+                            else opnameError = "Barcode/SKU tidak cocok dengan data produk yang terdaftar."
                         }
                     }
                     var expanded by remember { mutableStateOf(false) }
