@@ -41,8 +41,8 @@ interface InventoryDao {
     @Query("SELECT a.id, a.productId, a.locationId, a.quantity, p.name AS productName, w.name AS warehouseName, l.rackCode AS rackCode FROM product_rack_assignments a INNER JOIN products p ON p.id = a.productId INNER JOIN warehouse_locations l ON l.id = a.locationId INNER JOIN warehouses w ON w.id = l.warehouseId ORDER BY p.name COLLATE NOCASE")
     fun observeRackAssignments(): Flow<List<ProductRackAssignmentWithNames>>
 
-    @Query("SELECT * FROM product_rack_assignments WHERE productId = :productId LIMIT 1")
-    suspend fun getRackAssignment(productId: Long): ProductRackAssignmentEntity?
+    @Query("SELECT * FROM product_rack_assignments WHERE productId = :productId ORDER BY updatedAtUtc DESC")
+    suspend fun getRackAssignments(productId: Long): List<ProductRackAssignmentEntity>
 
     @Query("SELECT * FROM warehouse_locations WHERE warehouseId = :warehouseId ORDER BY rackCode COLLATE NOCASE")
     fun observeLocations(warehouseId: Long): Flow<List<WarehouseLocationEntity>>
