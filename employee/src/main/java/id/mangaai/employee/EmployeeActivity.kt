@@ -45,6 +45,13 @@ import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.io.DataInputStream
+import javax.crypto.Cipher
+import javax.crypto.spec.GCMParameterSpec
+import javax.crypto.spec.OAEPParameterSpec
+import javax.crypto.spec.PSource
+import java.security.spec.MGF1ParameterSpec
+import java.security.KeyStore
 
 private val Navy = Color(0xFF101827)
 private val Cyan = Color(0xFF20D9F2)
@@ -69,6 +76,47 @@ private fun EmployeeApp() {
     var loggedIn by remember { mutableStateOf(prefs.getBoolean("logged_in", false)) }
     var showCamera by remember { mutableStateOf(false) }
     var showPairing by remember { mutableStateOf(false) }
+    val importFacePackage = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            try {
+                val keyStore = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+                val privateKey = keyStore.getKey("manga_ai_employee_pairing_v1", null) as? java.security.PrivateKey
+                    ?: error("Kunci perangkat belum tersedia. Buka menu pairing terlebih dahulu.")
+                val prefsNow = context.getSharedPreferences("employee_test_profile", 0)
+                val expectedDeviceId = prefsNow.getString("pairing_device_id", null) ?: error("ID perangkat belum tersedia.")
+                val input = context.contentResolver.openInputStream(uri) ?: error("File tidak dapat dibuka.")
+                val decrypted = input.use { stream ->
+                    val data = DataInputStream(stream)
+                    require(data.readUTF() == "MANGA_AI_FACE_PACKAGE_1") { "Format paket tidak dikenali." }
+                    val packageCode = data.readUTF()
+                    val packageDeviceId = data.readUTF()
+                    require(packageCode == employeeCode.trim()) { "Kode pegawai pada paket tidak cocok." }
+                    require(packageDeviceId == expectedDeviceId) { "Paket ini bukan untuk perangkat Employee ini." }
+                    val wrappedLength = data.readInt().also { require(it in 128..1024) }
+                    val wrappedKey = ByteArray(wrappedLength).also(data::readFully)
+                    val ivLength = data.readInt().also { require(it == 12) }
+                    val iv = ByteArray(ivLength).also(data::readFully)
+                    val encryptedLength = data.readInt().also { require(it in 16..8_000_000) }
+                    val encryptedPhoto = ByteArray(encryptedLength).also(data::readFully)
+                    require(data.read() == -1) { "Paket memiliki data tambahan yang tidak valid." }
+                    val unwrap = Cipher.getInstance("RSA/ECB/OAEPWithSHA-256AndMGF1Padding")
+                    unwrap.init(Cipher.DECRYPT_MODE, privateKey, OAEPParameterSpec("SHA-256", "MGF1", MGF1ParameterSpec.SHA1, PSource.PSpecified.DEFAULT))
+                    val aesBytes = unwrap.doFinal(wrappedKey)
+                    val aes = javax.crypto.spec.SecretKeySpec(aesBytes, "AES")
+                    val decrypt = Cipher.getInstance("AES/GCM/NoPadding")
+                    decrypt.init(Cipher.DECRYPT_MODE, aes, GCMParameterSpec(128, iv))
+                    decrypt.doFinal(encryptedPhoto)
+                }
+                val dir = File(context.filesDir, "face_profile").apply { mkdirs() }
+                val faceFile = File(dir, "face_reference.jpg")
+                faceFile.writeBytes(decrypted)
+                prefsNow.edit().putBoolean("face_profile_imported", true).apply()
+                message = "Paket profil wajah terenkripsi berhasil diimpor. Pencocokan identitas belum aktif."
+            } catch (e: Exception) {
+                message = "Impor paket wajah gagal: " + (e.message ?: "format tidak valid")
+            }
+        }
+    }
     var pendingType by remember { mutableStateOf("MASUK") }
     var message by remember { mutableStateOf("Mode uji lokal. Akun belum diverifikasi server.") }
     var history by remember { mutableStateOf(loadHistory(prefs)) }
@@ -109,6 +157,8 @@ private fun EmployeeApp() {
                 }
                 Column(Modifier.fillMaxSize().padding(16.dp)) {
                     OutlinedButton(onClick = { showPairing = true }, modifier = Modifier.fillMaxWidth()) { Text("Hubungkan Perangkat Admin (Offline)") }
+                    OutlinedButton(onClick = { importFacePackage.launch(arrayOf("application/octet-stream", "*/*")) }, modifier = Modifier.fillMaxWidth()) { Text("Impor Paket Wajah Terenkripsi") }
+                    Text(if (prefs.getBoolean("face_profile_imported", false)) "Profil wajah terenkripsi tersimpan di perangkat." else "Profil wajah belum diimpor.", color = Muted, fontSize = 11.sp)
                     if (showPairing) DevicePairingDialog(employeeCode = employeeCode, employeeName = employeeName, onDismiss = { showPairing = false })
                     Spacer(Modifier.height(10.dp))
                     Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(20.dp)) {
