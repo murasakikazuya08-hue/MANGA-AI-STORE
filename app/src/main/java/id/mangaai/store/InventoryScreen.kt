@@ -78,6 +78,7 @@ fun InventoryScreen() {
     var transferError by remember { mutableStateOf<String?>(null) }
     var showOpnameDialog by remember { mutableStateOf(false) }
     var opnameProductId by remember { mutableStateOf<Long?>(null) }
+    var opnameLocationId by remember { mutableStateOf<Long?>(null) }
     var opnameCountedQty by remember { mutableStateOf("0") }
     var opnameNote by remember { mutableStateOf("") }
     var opnameError by remember { mutableStateOf<String?>(null) }
@@ -317,10 +318,24 @@ fun InventoryScreen() {
                     ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = it }) {
                         OutlinedTextField(products.firstOrNull { it.id == opnameProductId }?.name ?: "Pilih produk", {}, readOnly = true, label = { Text("Produk") }, modifier = Modifier.menuAnchor().fillMaxWidth())
                         ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-                            products.forEach { product -> DropdownMenuItem(text = { Text(product.name) }, onClick = { opnameProductId = product.id; opnameCountedQty = product.stock.toString(); expanded = false }) }
+                            products.forEach { product -> DropdownMenuItem(text = { Text(product.name) }, onClick = { opnameProductId = product.id; opnameLocationId = null; opnameCountedQty = product.stock.toString(); expanded = false }) }
                         }
                     }
-                    Text("Stok sistem: " + (products.firstOrNull { it.id == opnameProductId }?.stock ?: 0) + " unit", color = InventoryMuted, fontSize = 12.sp)
+                    val opnameRacks = rackAssignments.filter { it.productId == opnameProductId }
+                    var rackExpanded by remember { mutableStateOf(false) }
+                    ExposedDropdownMenuBox(expanded = rackExpanded, onExpandedChange = { rackExpanded = it }) {
+                        OutlinedTextField(
+                            value = opnameRacks.firstOrNull { it.locationId == opnameLocationId }?.let { it.warehouseName + " • " + it.rackCode } ?: "Seluruh stok produk",
+                            onValueChange = {}, readOnly = true, label = { Text("Lokasi hitung (opsional)") },
+                            modifier = Modifier.menuAnchor().fillMaxWidth()
+                        )
+                        ExposedDropdownMenu(expanded = rackExpanded, onDismissRequest = { rackExpanded = false }) {
+                            DropdownMenuItem(text = { Text("Seluruh stok produk") }, onClick = { opnameLocationId = null; opnameCountedQty = (products.firstOrNull { it.id == opnameProductId }?.stock ?: 0).toString(); rackExpanded = false })
+                            opnameRacks.forEach { rack -> DropdownMenuItem(text = { Text(rack.warehouseName + " • " + rack.rackCode) }, onClick = { opnameLocationId = rack.locationId; opnameCountedQty = rack.quantity.toString(); rackExpanded = false }) }
+                        }
+                    }
+                    val opnameSystemQty = if (opnameLocationId == null) products.firstOrNull { it.id == opnameProductId }?.stock ?: 0 else opnameRacks.firstOrNull { it.locationId == opnameLocationId }?.quantity ?: 0
+                    Text("Stok sistem: " + opnameSystemQty + " unit", color = InventoryMuted, fontSize = 12.sp)
                     OutlinedTextField(opnameCountedQty, { opnameCountedQty = it.filter(Char::isDigit) }, label = { Text("Hasil hitung fisik") }, singleLine = true)
                     OutlinedTextField(opnameNote, { opnameNote = it }, label = { Text("Catatan (opsional)") })
                     opnameError?.let { Text(it, color = Color.Red, fontSize = 12.sp) }
@@ -332,9 +347,9 @@ fun InventoryScreen() {
                     val counted = opnameCountedQty.toIntOrNull()
                     if (id == null || counted == null) opnameError = "Pilih produk dan masukkan hasil hitung yang valid."
                     else scope.launch {
-                        val saved = db.inventoryDao().saveStockOpname(id, null, counted, opnameNote)
+                        val saved = db.inventoryDao().saveStockOpname(id, opnameLocationId, counted, opnameNote)
                         if (saved) {
-                            AuditLogger.record(context, "Stock Opname", id.toString(), "ADJUST", "Hasil hitung fisik: " + counted + " unit.")
+                            AuditLogger.record(context, "Stock Opname", id.toString(), "ADJUST", "Hasil hitung fisik: " + counted + " unit; lokasi " + (allLocations.firstOrNull { it.id == opnameLocationId }?.rackCode ?: "seluruh stok") + ".")
                             showOpnameDialog = false
                         } else opnameError = "Penyesuaian gagal. Periksa kembali stok."
                     }
