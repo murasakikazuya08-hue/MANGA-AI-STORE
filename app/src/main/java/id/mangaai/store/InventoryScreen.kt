@@ -49,6 +49,7 @@ fun InventoryScreen() {
     var quantity by remember { mutableStateOf("1") }
     var note by remember { mutableStateOf("") }
     var selectedWarehouseId by remember { mutableStateOf<Long?>(null) }
+    var selectedLocationId by remember { mutableStateOf<Long?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     var showDialog by remember { mutableStateOf(false) }
     var showWarehouseDialog by remember { mutableStateOf(false) }
@@ -235,7 +236,13 @@ fun InventoryScreen() {
             title = { Text("Catat pergerakan stok") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(products.firstOrNull { it.id == selectedProductId }?.name.orEmpty(), fontWeight = FontWeight.SemiBold)
+                    var productExpanded by remember { mutableStateOf(false) }
+                    ExposedDropdownMenuBox(expanded = productExpanded, onExpandedChange = { productExpanded = it }) {
+                        OutlinedTextField(value = products.firstOrNull { it.id == selectedProductId }?.name ?: "Pilih produk", onValueChange = {}, readOnly = true, label = { Text("Produk") }, modifier = Modifier.menuAnchor().fillMaxWidth(), trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = productExpanded) })
+                        ExposedDropdownMenu(expanded = productExpanded, onDismissRequest = { productExpanded = false }) {
+                            products.forEach { product -> DropdownMenuItem(text = { Text(product.name) }, onClick = { selectedProductId = product.id; productExpanded = false }) }
+                        }
+                    }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         FilterChip(selected = movementType == "IN", onClick = { movementType = "IN" }, label = { Text("Stok masuk") })
                         FilterChip(selected = movementType == "OUT", onClick = { movementType = "OUT" }, label = { Text("Stok keluar") })
@@ -270,15 +277,8 @@ fun InventoryScreen() {
                     } else {
                         scope.launch {
                             try {
-                                val saved = db.inventoryDao().recordMovement(
-                                    StockMovementEntity(
-                                        productId = productId,
-                                        warehouseId = selectedWarehouseId,
-                                        movementType = movementType,
-                                        quantity = qty,
-                                        note = note.trim()
-                                    )
-                                )
+                                val movement = StockMovementEntity(productId = productId, warehouseId = selectedWarehouseId, movementType = movementType, quantity = qty, note = note.trim())
+                                val saved = if (selectedLocationId != null) db.inventoryDao().recordMovementAtRack(movement, selectedLocationId!!) else db.inventoryDao().recordMovement(movement)
                                 if (saved) {
                                     AuditLogger.record(context, "Stok", productId.toString(), movementType, "${movementType} ${qty} unit produk ${products.firstOrNull { it.id == productId }?.name ?: productId}; gudang ${warehouses.firstOrNull { it.id == selectedWarehouseId }?.name ?: "tanpa gudang"}.")
                                     showDialog = false
