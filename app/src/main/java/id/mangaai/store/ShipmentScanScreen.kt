@@ -32,7 +32,7 @@ fun ShipmentScanScreen() {
     val scope = rememberCoroutineScope()
     var tracking by remember { mutableStateOf("") }
     var carrier by remember { mutableStateOf("") }
-    var marketplace by remember { mutableStateOf("Shopee") }
+    var marketplace by remember { mutableStateOf("Shopee") }\n    val prefs = remember { context.getSharedPreferences("scanner_dashboard", android.content.Context.MODE_PRIVATE) }\n    var marketplaces by remember { mutableStateOf(prefs.getString("marketplaces", "Shopee,TikTok Shop").orEmpty().split(",").filter { it.isNotBlank() }) }\n    var returnMode by remember { mutableStateOf(prefs.getBoolean("return_mode", false)) }\n    var showAddMarketplace by remember { mutableStateOf(false) }\n    var newMarketplace by remember { mutableStateOf("") }
     var scanSource by remember { mutableStateOf("MANUAL") }
     var message by remember { mutableStateOf<String?>(null) }
     var matchingScan by remember { mutableStateOf<ShipmentScanEntity?>(null) }
@@ -43,8 +43,8 @@ fun ShipmentScanScreen() {
     }
 
     Column(Modifier.fillMaxSize().background(Color(0xFF090D14)).padding(18.dp)) {
-        Text("Scanner Resi", color = ScanCyan, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-        Text("Pencatatan & arsip pengiriman", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Bold)
+        Text("SCANNER", color = ScanCyan, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+        Text("Dashboard Pengiriman", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(16.dp))
         Card(colors = CardDefaults.cardColors(containerColor = ScanSurface), shape = RoundedCornerShape(18.dp)) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -119,7 +119,7 @@ fun ShipmentScanScreen() {
             }
         }
         Spacer(Modifier.height(18.dp))
-        Text("Arsip Resi • ${scans.size}", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+        Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {\n            ScannerSummary("Total Paket", scans.size.toString(), Color(0xFF39D98A), Modifier.weight(1f))\n            ScannerSummary("Total Return", "0", Color(0xFFFF7777), Modifier.weight(1f))\n            ScannerSummary("Total Cancel", "0", Color(0xFFFFC66D), Modifier.weight(1f))\n        }\n        Spacer(Modifier.height(12.dp))\n        Card(colors = CardDefaults.cardColors(containerColor = ScanSurface), shape = RoundedCornerShape(16.dp)) {\n            Column(Modifier.fillMaxWidth().padding(12.dp)) {\n                Text("Ekspedisi", color = Color.White, fontWeight = FontWeight.Bold)\n                scans.groupingBy { it.carrier.ifBlank { "LAINNYA" } }.eachCount().forEach { (name, count) ->\n                    Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.SpaceBetween) { Text(name.uppercase(), color = Color.White); Text(count.toString(), color = Color(0xFF39D98A)) }\n                }\n            }\n        }\n        Spacer(Modifier.height(12.dp))\n        Text("Scan History • ${scans.size}", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
         Spacer(Modifier.height(8.dp))
         LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items(scans, key = { it.id }) { scan ->
@@ -151,7 +151,7 @@ fun ShipmentScanScreen() {
         }
     }
 
-    matchingScan?.let { scan ->
+    if (showAddMarketplace) AlertDialog(onDismissRequest = { showAddMarketplace = false }, title = { Text("Tambah Marketplace") }, text = { OutlinedTextField(value = newMarketplace, onValueChange = { newMarketplace = it }, label = { Text("Nama marketplace") }) }, confirmButton = { TextButton(onClick = { val v = newMarketplace.trim(); if (v.isNotBlank() && v !in marketplaces) { marketplaces = marketplaces + v; marketplace = v; prefs.edit().putString("marketplaces", marketplaces.joinToString(",")).apply() }; newMarketplace = ""; showAddMarketplace = false }) { Text("Tambah") } }, dismissButton = { TextButton(onClick = { showAddMarketplace = false }) { Text("Batal") } })\n\n    matchingScan?.let { scan ->
         AlertDialog(
             onDismissRequest = { matchingScan = null },
             title = { Text("Pilih Pesanan") },
@@ -184,3 +184,4 @@ fun ShipmentScanScreen() {
         )
     }
 }
+\n@Composable\nprivate fun ScannerSummary(title: String, value: String, accent: Color, modifier: Modifier) {\n    Card(modifier = modifier, colors = CardDefaults.cardColors(containerColor = ScanSurface), shape = RoundedCornerShape(14.dp)) { Column(Modifier.padding(10.dp)) { Text(title, color = Color(0xFF91A4B8), fontSize = 10.sp); Text(value, color = accent, fontSize = 22.sp, fontWeight = FontWeight.Bold) } }\n}\n
