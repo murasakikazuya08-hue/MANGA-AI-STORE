@@ -110,11 +110,20 @@ private fun EmployeeApp() {
                     decrypt.updateAAD((packageCode + "|" + packageDeviceId).toByteArray(Charsets.UTF_8))
                     decrypt.doFinal(encryptedPhoto)
                 }
-                val dir = File(context.filesDir, "face_profile").apply { mkdirs() }
-                val faceFile = File(dir, "face_reference.jpg")
+                val dir = File(context.cacheDir, "face_enrollment").apply { mkdirs() }
+                val faceFile = File(dir, "face_reference_import.jpg")
                 faceFile.writeBytes(decrypted)
-                prefsNow.edit().putBoolean("face_profile_imported", true).apply()
-                message = "Paket profil wajah terenkripsi berhasil diimpor. Pencocokan identitas belum aktif."
+                decrypted.fill(0)
+                message = "Memproses profil wajah dan membuat template terenkripsi..."
+                FaceIdentityPipeline.enroll(context, faceFile, employeeCode.trim()) { result ->
+                    faceFile.delete()
+                    if (result.success) {
+                        prefsNow.edit().putBoolean("face_profile_imported", true).apply()
+                    } else {
+                        prefsNow.edit().putBoolean("face_profile_imported", false).apply()
+                    }
+                    message = result.message
+                }
             } catch (e: Exception) {
                 message = "Impor paket wajah gagal: " + (e.message ?: "format tidak valid")
             }
