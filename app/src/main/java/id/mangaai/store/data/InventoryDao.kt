@@ -119,6 +119,26 @@ interface InventoryDao {
     }
 
     @Transaction
+    suspend fun transferRackStock(productId: Long, fromLocationId: Long, toLocationId: Long, quantity: Int, note: String): Boolean {
+        require(quantity > 0) { "Jumlah transfer harus lebih dari nol." }
+        if (fromLocationId == toLocationId) return false
+        val fromWarehouseId = getWarehouseIdForLocation(fromLocationId) ?: return false
+        val toWarehouseId = getWarehouseIdForLocation(toLocationId) ?: return false
+        val source = findRackAssignment(productId, fromLocationId) ?: return false
+        if (source.quantity < quantity) return false
+        val destination = findRackAssignment(productId, toLocationId)
+        updateRackQuantity(source.id, source.quantity - quantity, System.currentTimeMillis())
+        if (destination == null) {
+            saveRackAssignment(ProductRackAssignmentEntity(productId = productId, locationId = toLocationId, quantity = quantity))
+        } else {
+            updateRackQuantity(destination.id, destination.quantity + quantity, System.currentTimeMillis())
+        }
+        val stamp = System.currentTimeMillis()
+        insertMovement(StockMovementEntity(productId = productId, warehouseId = fromWarehouseId, movementType = "OUT", quantity = quantity, note = "Transfer antar rak ke lokasi $toLocationId. $note", createdAtUtc = stamp))
+        insertMovement(StockMovementEntity(productId = productId, warehouseId = toWarehouseId, movementType = "IN", quantity = quantity, note = "Transfer antar rak dari lokasi $fromLocationId. $note", createdAtUtc = stamp + 1))
+        return true
+    }
+    @Transaction
     suspend fun recordMovement(movement: StockMovementEntity): Boolean {
         require(movement.quantity > 0) { "Jumlah stok harus lebih dari nol." }
         val delta = when (movement.movementType) {
