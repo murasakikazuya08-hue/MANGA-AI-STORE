@@ -15,4 +15,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "MangaAIStore"
-include(":app")
+include(":app", ":employee")
