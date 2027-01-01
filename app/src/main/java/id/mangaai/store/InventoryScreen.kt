@@ -23,10 +23,10 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-private val InventoryBg = Color(0xFF090D14)
-private val InventoryCard = Color(0xFF111925)
-private val InventoryBlue = Color(0xFF42D9FF)
-private val InventoryMuted = Color(0xFF91A4B8)
+private val InventoryBg = Color(0xFFF4F7FB)
+private val InventoryCard = Color(0xFFFFFFFF)
+private val InventoryBlue = Color(0xFF367CF6)
+private val InventoryMuted = Color(0xFF778399)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -51,7 +51,7 @@ fun InventoryScreen() {
     Column(Modifier.fillMaxSize().background(InventoryBg).padding(20.dp).verticalScroll(rememberScrollState())) {
         Text("INVENTORI", color = InventoryBlue, fontSize = 12.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(7.dp))
-        Text("Stok & gudang", color = Color.White, fontSize = 27.sp, fontWeight = FontWeight.Bold)
+        Text("Stok & gudang", color = Color(0xFF172033), fontSize = 27.sp, fontWeight = FontWeight.Bold)
         Text("Stok, gudang, dan riwayat pergerakan.", color = InventoryMuted)
         Spacer(Modifier.height(16.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -60,7 +60,7 @@ fun InventoryScreen() {
         }
         Spacer(Modifier.height(18.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text("Gudang", color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
+            Text("Gudang", color = Color(0xFF172033), fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
             TextButton(onClick = { showWarehouseDialog = true }) { Text("+ Tambah Gudang", color = InventoryBlue) }
         }
         if (warehouses.isEmpty()) {
@@ -73,14 +73,14 @@ fun InventoryScreen() {
                     shape = RoundedCornerShape(12.dp)
                 ) {
                     Column(Modifier.padding(12.dp)) {
-                        Text(warehouse.name, color = Color.White, fontWeight = FontWeight.SemiBold)
+                        Text(warehouse.name, color = Color(0xFF172033), fontWeight = FontWeight.SemiBold)
                         if (warehouse.address.isNotBlank()) Text(warehouse.address, color = InventoryMuted, fontSize = 12.sp)
                     }
                 }
             }
         }
         Spacer(Modifier.height(12.dp))
-        Text("Daftar stok", color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
+        Text("Daftar stok", color = Color(0xFF172033), fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
         Spacer(Modifier.height(9.dp))
         if (products.isEmpty()) {
             Text("Tambahkan produk terlebih dahulu pada menu Produk.", color = InventoryMuted)
@@ -93,7 +93,7 @@ fun InventoryScreen() {
                 ) {
                     Row(Modifier.fillMaxWidth().padding(14.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                         Column(Modifier.weight(1f)) {
-                            Text(product.name, color = Color.White, fontWeight = FontWeight.SemiBold)
+                            Text(product.name, color = Color(0xFF172033), fontWeight = FontWeight.SemiBold)
                             Text("SKU: ${product.sku}", color = InventoryMuted, fontSize = 11.sp)
                         }
                         Column {
@@ -110,7 +110,7 @@ fun InventoryScreen() {
             }
         }
         Spacer(Modifier.height(14.dp))
-        Text("Riwayat Pergerakan Stok • ${movements.size}", color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
+        Text("Riwayat Pergerakan Stok • ${movements.size}", color = Color(0xFF172033), fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
         Spacer(Modifier.height(8.dp))
         if (movements.isEmpty()) {
             Text("Belum ada riwayat pergerakan stok.", color = InventoryMuted, fontSize = 12.sp)
@@ -123,7 +123,7 @@ fun InventoryScreen() {
                 ) {
                     Column(Modifier.padding(12.dp)) {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text(movement.productName, color = Color.White, fontWeight = FontWeight.SemiBold)
+                            Text(movement.productName, color = Color(0xFF172033), fontWeight = FontWeight.SemiBold)
                             Text(
                                 (if (movement.movementType == "IN") "+" else "−") + movement.quantity,
                                 color = if (movement.movementType == "IN") Color(0xFF39D98A) else Color(0xFFFF7777),
@@ -242,7 +242,7 @@ private fun InventoryMetric(label: String, value: String, modifier: Modifier = M
     Card(modifier = modifier, colors = CardDefaults.cardColors(containerColor = InventoryCard), shape = RoundedCornerShape(14.dp)) {
         Column(Modifier.padding(14.dp)) {
             Text(label, color = InventoryMuted, fontSize = 11.sp)
-            Text(value, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            Text(value, color = Color(0xFF172033), fontSize = 22.sp, fontWeight = FontWeight.Bold)
         }
     }
 }
