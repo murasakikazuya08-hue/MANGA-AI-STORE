@@ -25,7 +25,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         WarehouseLocationEntity::class,
         ProductRackAssignmentEntity::class
     ],
-    version = 12,
+    version = 13,
     exportSchema = false
 )
 abstract class StoreDatabase : RoomDatabase() {
@@ -112,6 +112,17 @@ abstract class StoreDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_12_13 = object : Migration(12, 13) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE product_rack_assignments RENAME TO product_rack_assignments_old")
+                db.execSQL("CREATE TABLE IF NOT EXISTS product_rack_assignments (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, productId INTEGER NOT NULL, locationId INTEGER NOT NULL, quantity INTEGER NOT NULL, updatedAtUtc INTEGER NOT NULL)")
+                db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_product_rack_assignments_productId_locationId ON product_rack_assignments(productId, locationId)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_product_rack_assignments_locationId ON product_rack_assignments(locationId)")
+                db.execSQL("INSERT INTO product_rack_assignments (id, productId, locationId, quantity, updatedAtUtc) SELECT id, productId, locationId, quantity, updatedAtUtc FROM product_rack_assignments_old")
+                db.execSQL("DROP TABLE product_rack_assignments_old")
+            }
+        }
+
         @Volatile private var INSTANCE: StoreDatabase? = null
 
         fun getInstance(context: Context): StoreDatabase =
@@ -121,7 +132,7 @@ abstract class StoreDatabase : RoomDatabase() {
                     StoreDatabase::class.java,
                     "manga_ai_store.db"
                 )
-                    .addMigrations(MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12)
+                    .addMigrations(MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13)
                     .build()
                     .also { INSTANCE = it }
             }
