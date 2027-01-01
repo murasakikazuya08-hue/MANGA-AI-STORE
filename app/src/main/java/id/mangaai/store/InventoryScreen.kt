@@ -44,6 +44,7 @@ fun InventoryScreen() {
     val opnameRecords by db.inventoryDao().observeStockOpname().collectAsState(initial = emptyList())
     var activeSection by remember { mutableStateOf("Cek Stok") }
     var searchQuery by remember { mutableStateOf("") }
+    var showInventoryScanner by remember { mutableStateOf(false) }
     var onlyLowStock by remember { mutableStateOf(false) }
     var selectedProductId by remember { mutableStateOf<Long?>(null) }
     var movementType by remember { mutableStateOf("IN") }
@@ -87,12 +88,14 @@ fun InventoryScreen() {
         Text("Pantau stok, barang masuk-keluar, mutasi, dan lokasi gudang.", color = InventoryMuted)
         Spacer(Modifier.height(14.dp))
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-            listOf("Cek Stok", "Barang Masuk", "Barang Keluar", "Pindah Rak", "Stock Opname", "Riwayat Mutasi", "Gudang").forEach { section ->
+            listOf("Cek Stok", "Scan Barcode", "Barang Masuk", "Barang Keluar", "Pindah Rak", "Stock Opname", "Riwayat Mutasi", "Gudang").forEach { section ->
                 FilterChip(
                     selected = activeSection == section,
                     onClick = {
                         activeSection = section
-                        if (section == "Barang Masuk" || section == "Barang Keluar") {
+                        if (section == "Scan Barcode") {
+                            showInventoryScanner = true
+                        } else if (section == "Barang Masuk" || section == "Barang Keluar") {
                             movementType = if (section == "Barang Masuk") "IN" else "OUT"
                             selectedProductId = null
                             showDialog = true
@@ -154,6 +157,23 @@ fun InventoryScreen() {
             }
         }
         Spacer(Modifier.height(12.dp))
+        }
+        if (activeSection == "Scan Barcode") {
+            Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = InventoryCard), shape = RoundedCornerShape(16.dp)) {
+                Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("Scan Barcode Produk", color = Color(0xFF172033), fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                    Text("Arahkan kamera ke barcode produk. Hasil scan akan dicocokkan dengan SKU yang tersimpan.", color = InventoryMuted, fontSize = 12.sp)
+                    CameraBarcodeScanner { detected ->
+                        val code = detected.trim()
+                        if (code.isNotBlank()) {
+                            searchQuery = code
+                            activeSection = "Cek Stok"
+                            showInventoryScanner = false
+                        }
+                    }
+                    TextButton(onClick = { activeSection = "Cek Stok"; showInventoryScanner = false }) { Text("Kembali ke daftar stok") }
+                }
+            }
         }
         if (activeSection == "Cek Stok") {
         Text("Daftar stok", color = Color(0xFF172033), fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
