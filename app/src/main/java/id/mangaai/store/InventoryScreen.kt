@@ -92,7 +92,7 @@ fun InventoryScreen() {
         Text("Pantau stok, barang masuk-keluar, mutasi, dan lokasi gudang.", color = InventoryMuted)
         Spacer(Modifier.height(14.dp))
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-            listOf("Cek Stok", "Scan Barcode", "Barang Masuk", "Barang Keluar", "Pindah Rak", "Stock Opname", "Layout Rak", "Riwayat Mutasi", "Gudang").forEach { section ->
+            listOf("Dashboard", "Cek Stok", "Scan Barcode", "Barang Masuk", "Barang Keluar", "Pindah Rak", "Stock Opname", "Layout Rak", "Riwayat Mutasi", "Gudang").forEach { section ->
                 FilterChip(
                     selected = activeSection == section,
                     onClick = {
@@ -161,6 +161,74 @@ fun InventoryScreen() {
             }
         }
         Spacer(Modifier.height(12.dp))
+        }
+        if (activeSection == "Dashboard") {
+            val rackStats = allLocations.map { location ->
+                val used = rackAssignments.filter { it.locationId == location.id }.sumOf { it.quantity }
+                val capacity = location.capacity
+                Triple(location, used, capacity)
+            }
+            val occupiedRacks = rackStats.count { it.second > 0 }
+            val emptyRacks = rackStats.count { it.second == 0 }
+            val fullRacks = rackStats.count { it.third > 0 && it.second >= it.third }
+            val limitedRacks = rackStats.count { it.third > 0 && it.second < it.third && it.second * 100 >= it.third * 80 }
+            val totalCapacity = rackStats.filter { it.third > 0 }.sumOf { it.third }
+            val limitedUsed = rackStats.filter { it.third > 0 }.sumOf { it.second }
+            Text("INVENTORY OVERVIEW", color = InventoryBlue, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            Text("Dashboard Gudang", color = Color(0xFF172033), fontSize = 23.sp, fontWeight = FontWeight.Bold)
+            Text("Ringkasan stok dan kapasitas penyimpanan secara langsung.", color = InventoryMuted, fontSize = 12.sp)
+            Spacer(Modifier.height(12.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                InventoryMetric("Produk", products.size.toString(), Modifier.weight(1f))
+                InventoryMetric("Total unit", products.sumOf { it.stock }.toString(), Modifier.weight(1f))
+            }
+            Spacer(Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                InventoryMetric("Gudang", warehouses.size.toString(), Modifier.weight(1f))
+                InventoryMetric("Total rak", allLocations.size.toString(), Modifier.weight(1f))
+            }
+            Spacer(Modifier.height(12.dp))
+            Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = InventoryCard), shape = RoundedCornerShape(14.dp)) {
+                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Kondisi rak", color = Color(0xFF172033), fontWeight = FontWeight.Bold)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("Terisi", color = InventoryMuted, fontSize = 12.sp)
+                        Text("$occupiedRacks rak", color = Color(0xFF168A58), fontWeight = FontWeight.SemiBold)
+                    }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("Kosong", color = InventoryMuted, fontSize = 12.sp)
+                        Text("$emptyRacks rak", color = InventoryBlue, fontWeight = FontWeight.SemiBold)
+                    }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("Hampir penuh (≥80%)", color = InventoryMuted, fontSize = 12.sp)
+                        Text("$limitedRacks rak", color = Color(0xFFB7791F), fontWeight = FontWeight.SemiBold)
+                    }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("Penuh", color = InventoryMuted, fontSize = 12.sp)
+                        Text("$fullRacks rak", color = Color(0xFFD94B55), fontWeight = FontWeight.SemiBold)
+                    }
+                    if (totalCapacity > 0) {
+                        val utilization = (limitedUsed * 100 / totalCapacity).coerceIn(0, 100)
+                        Text("Pemakaian kapasitas rak terbatas: $limitedUsed / $totalCapacity unit ($utilization%)", color = InventoryMuted, fontSize = 11.sp)
+                        LinearProgressIndicator(progress = { utilization / 100f }, modifier = Modifier.fillMaxWidth())
+                    } else {
+                        Text("Belum ada kapasitas rak terbatas. Rak dengan kapasitas 0 dihitung tanpa batas.", color = InventoryMuted, fontSize = 11.sp)
+                    }
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+            Text("Perlu perhatian", color = Color(0xFF172033), fontWeight = FontWeight.Bold, fontSize = 16.sp)
+            val lowStockProducts = products.filter { it.stock <= 5 }
+            if (lowStockProducts.isEmpty() && limitedRacks == 0 && fullRacks == 0) {
+                Text("Semua indikator utama dalam kondisi aman.", color = Color(0xFF168A58), fontSize = 12.sp)
+            } else {
+                lowStockProducts.take(8).forEach { product ->
+                    Text("• Stok menipis: ${product.name} (${product.stock} unit)", color = Color(0xFFB7791F), fontSize = 12.sp)
+                }
+                rackStats.filter { it.third > 0 && it.second * 100 >= it.third * 80 }.forEach { (location, used, capacity) ->
+                    Text("• Rak ${location.rackCode}: $used / $capacity unit", color = if (used >= capacity) Color(0xFFD94B55) else Color(0xFFB7791F), fontSize = 12.sp)
+                }
+            }
         }
         if (activeSection == "Scan Barcode") {
             Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = InventoryCard), shape = RoundedCornerShape(16.dp)) {
