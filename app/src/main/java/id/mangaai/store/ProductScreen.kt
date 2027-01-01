@@ -1,6 +1,7 @@
 package id.mangaai.store
 
 import android.content.Intent
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -37,6 +38,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalContext
+import id.mangaai.store.data.ProductEntity
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
 import java.text.NumberFormat
@@ -51,6 +53,21 @@ private val ProductMuted = Color(0xFF778399)
 fun ProductScreen() {
     val vm: ProductViewModel = viewModel()
     val products by vm.products.collectAsState()
+    val context = LocalContext.current
+    var pendingPrintProduct by remember { mutableStateOf<ProductEntity?>(null) }
+    val labelPdfLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { uri ->
+        val product = pendingPrintProduct
+        if (uri != null && product != null) {
+            try {
+                context.contentResolver.openOutputStream(uri)?.use { output -> writeProductBarcodeSheet(product, output) }
+                    ?: throw IllegalStateException("File tidak dapat dibuat.")
+                Toast.makeText(context, "PDF label barcode berhasil disimpan.", Toast.LENGTH_LONG).show()
+            } catch (error: Exception) {
+                Toast.makeText(context, error.message ?: "Gagal membuat PDF label.", Toast.LENGTH_LONG).show()
+            }
+        }
+        pendingPrintProduct = null
+    }
     var showAdd by remember { mutableStateOf(false) }
 
     Column(modifier = Modifier.fillMaxSize().background(ProductBg).padding(20.dp).verticalScroll(rememberScrollState())) {
@@ -88,6 +105,7 @@ fun ProductScreen() {
                                 Spacer(Modifier.height(8.dp))
                                 Text(formatRupiah(product.sellingPrice), color = ProductCyan, fontWeight = FontWeight.Bold)
                                 Text("Stok: ${product.stock}", color = Color(0xFF172033), fontSize = 12.sp)
+                                TextButton(onClick = { pendingPrintProduct = product; labelPdfLauncher.launch("Label_" + product.sku.replace(Regex("[^A-Za-z0-9_-]"), "_") + ".pdf") }) { Text("Cetak Label Barcode", color = ProductCyan, fontSize = 11.sp) }
                             }
                         }
                     }
