@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.sp
 import id.mangaai.store.data.StockMovementEntity
 import id.mangaai.store.data.StoreDatabase
 import id.mangaai.store.data.WarehouseEntity
+import id.mangaai.store.data.WarehouseLocationEntity
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -50,6 +51,11 @@ fun InventoryScreen() {
     var showWarehouseDialog by remember { mutableStateOf(false) }
     var warehouseName by remember { mutableStateOf("") }
     var warehouseAddress by remember { mutableStateOf("") }
+    var showRackDialog by remember { mutableStateOf(false) }
+    var rackWarehouseId by remember { mutableStateOf<Long?>(null) }
+    var rackCode by remember { mutableStateOf("") }
+    var rackDescription by remember { mutableStateOf("") }
+    var rackError by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
 
     Column(Modifier.fillMaxSize().background(InventoryBg).padding(20.dp).verticalScroll(rememberScrollState())) {
@@ -98,6 +104,15 @@ fun InventoryScreen() {
                     Column(Modifier.padding(12.dp)) {
                         Text(warehouse.name, color = Color(0xFF172033), fontWeight = FontWeight.SemiBold)
                         if (warehouse.address.isNotBlank()) Text(warehouse.address, color = InventoryMuted, fontSize = 12.sp)
+                        val locations by db.inventoryDao().observeLocations(warehouse.id).collectAsState(initial = emptyList())
+                        if (locations.isNotEmpty()) {
+                            Spacer(Modifier.height(7.dp))
+                            Text("Lokasi rak: " + locations.joinToString(" • ") { it.rackCode }, color = InventoryBlue, fontSize = 12.sp)
+                            locations.forEach { location ->
+                                if (location.description.isNotBlank()) Text("${location.rackCode}: ${location.description}", color = InventoryMuted, fontSize = 11.sp)
+                            }
+                        }
+                        TextButton(onClick = { rackWarehouseId = warehouse.id; rackCode = ""; rackDescription = ""; rackError = null; showRackDialog = true }) { Text("+ Tambah lokasi rak", color = InventoryBlue) }
                     }
                 }
             }
@@ -246,6 +261,33 @@ fun InventoryScreen() {
                 }) { Text("Simpan") }
             },
             dismissButton = { TextButton(onClick = { showDialog = false }) { Text("Batal") } }
+        )
+    }
+
+    if (showRackDialog) {
+        AlertDialog(
+            onDismissRequest = { showRackDialog = false },
+            title = { Text("Tambah Lokasi Rak") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Gudang: " + (warehouses.firstOrNull { it.id == rackWarehouseId }?.name ?: "-"), color = InventoryMuted)
+                    OutlinedTextField(rackCode, { rackCode = it }, label = { Text("Kode rak (contoh: A-01)") }, singleLine = true)
+                    OutlinedTextField(rackDescription, { rackDescription = it }, label = { Text("Keterangan (opsional)") })
+                    rackError?.let { Text(it, color = Color.Red, fontSize = 12.sp) }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    val warehouseId = rackWarehouseId
+                    if (warehouseId == null || rackCode.isBlank()) { rackError = "Pilih gudang dan isi kode rak."; return@TextButton }
+                    scope.launch {
+                        db.inventoryDao().insertWarehouseLocation(WarehouseLocationEntity(warehouseId = warehouseId, rackCode = rackCode.trim(), description = rackDescription.trim()))
+                        AuditLogger.record(context, "Lokasi Rak", warehouseId.toString(), "CREATE", "Menambahkan rak " + rackCode.trim() + " pada gudang " + (warehouses.firstOrNull { it.id == warehouseId }?.name ?: warehouseId))
+                        showRackDialog = false
+                    }
+                }) { Text("Simpan") }
+            },
+            dismissButton = { TextButton(onClick = { showRackDialog = false }) { Text("Batal") } }
         )
     }
 
