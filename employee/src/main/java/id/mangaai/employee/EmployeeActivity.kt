@@ -277,8 +277,22 @@ private fun EmployeeSelfieCamera(onCaptured: (String) -> Unit, onCancel: () -> U
                                 busy = false
                                 when {
                                     faces.size == 1 -> {
-                                        validationMessage = "Satu wajah terdeteksi. Ini pemeriksaan keberadaan wajah, bukan pencocokan identitas."
-                                        onCaptured(file.absolutePath)
+                                        validationMessage = "Mencocokkan wajah dengan profil pegawai..."
+                                        FaceIdentityPipeline.compare(context, file, context.getSharedPreferences("employee_test_profile", 0).getString("code", "") ?: "") { result ->
+                                            busy = false
+                                            val score = result.similarity
+                                            if (result.success && score != null && score >= 0.27f) {
+                                                validationMessage = "Wajah cocok dengan profil pegawai."
+                                                onCaptured(file.absolutePath)
+                                            } else {
+                                                file.delete()
+                                                validationMessage = if (result.success && score != null) {
+                                                    "Wajah tidak cocok dengan profil terdaftar. Silakan coba lagi."
+                                                } else {
+                                                    result.message
+                                                }
+                                            }
+                                        }
                                     }
                                     faces.isEmpty() -> {
                                         file.delete()
