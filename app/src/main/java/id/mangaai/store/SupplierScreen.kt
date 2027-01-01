@@ -5,6 +5,8 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import coil.compose.AsyncImage
 import androidx.compose.foundation.background
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -44,7 +46,7 @@ fun SupplierScreen() {
     var addPurchase by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
 
-    Column(Modifier.fillMaxSize().background(SupplierBg).padding(18.dp)) {
+    Column(Modifier.fillMaxSize().background(SupplierBg).padding(18.dp).verticalScroll(rememberScrollState())) {
         Text("PEMASOK & PEMBELIAN", color = SupplierCyan, fontSize = 12.sp, fontWeight = FontWeight.Bold)
         Text("Supplier", color = Color.White, fontSize = 27.sp, fontWeight = FontWeight.Bold)
         Text("Data pemasok dan pembelian stok terhubung ke inventori serta keuangan.", color = SupplierMuted, fontSize = 12.sp)
@@ -70,7 +72,7 @@ fun SupplierScreen() {
         Text("Riwayat pembelian • ${purchases.size}", color = Color.White, fontWeight = FontWeight.SemiBold)
         Spacer(Modifier.height(7.dp))
         if (purchases.isEmpty()) Text("Belum ada transaksi pembelian stok.", color = SupplierMuted, fontSize = 12.sp)
-        else LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        else LazyColumn(modifier = Modifier.heightIn(max = 460.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items(purchases, key = { it.id }) { purchase ->
                 Card(colors = CardDefaults.cardColors(containerColor = SupplierCard), shape = RoundedCornerShape(13.dp)) {
                     Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
@@ -212,7 +214,7 @@ fun PurchasingScreen() {
         "Biaya Operasional Harian" -> listOf("Transportasi", "Listrik", "Internet / telepon", "Konsumsi", "Parkir", "Kebersihan", "Operasional lainnya")
         else -> emptyList()
     }
-    Column(Modifier.fillMaxSize().background(SupplierBg).padding(18.dp)) {
+    Column(Modifier.fillMaxSize().background(SupplierBg).padding(18.dp).verticalScroll(rememberScrollState())) {
         Text("PURCHASING", color = SupplierCyan, fontSize = 12.sp, fontWeight = FontWeight.Bold)
         Text("Pembelian & Biaya", color = Color.White, fontSize = 27.sp, fontWeight = FontWeight.Bold)
         Text("Pisahkan HPP produk, OPEX packing, dan biaya operasional harian.", color = SupplierMuted, fontSize = 12.sp)
@@ -239,7 +241,7 @@ fun PurchasingScreen() {
         }
         if (suppliers.isEmpty() || products.isEmpty()) Text("Untuk Pembelian HPP SKU, tambahkan supplier dan produk beserta SKU terlebih dahulu.", color = SupplierMuted, fontSize = 11.sp)
         Spacer(Modifier.height(12.dp))
-        LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        LazyColumn(modifier = Modifier.heightIn(max = 460.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             item { Text("Riwayat pembelian HPP SKU • ${purchases.size}", color = Color.White, fontWeight = FontWeight.SemiBold) }
             if (purchases.isEmpty()) item { Text("Belum ada pembelian HPP SKU.", color = SupplierMuted, fontSize = 12.sp) }
             items(purchases, key = { "purchase-${it.id}" }) { purchase ->
