@@ -1,6 +1,8 @@
 package id.mangaai.store
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -47,7 +49,7 @@ fun ShipmentScanScreen() {
         orders = db.businessDao().getOrdersForMatching()
     }
 
-    Column(Modifier.fillMaxSize().background(Color(0xFF090D14)).padding(18.dp)) {
+    Column(Modifier.fillMaxSize().background(Color(0xFF090D14)).padding(18.dp).verticalScroll(rememberScrollState())) {
         Text("SCANNER", color = ScanCyan, fontSize = 13.sp, fontWeight = FontWeight.Bold)
         Text("Dashboard Pengiriman", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(16.dp))
@@ -141,7 +143,7 @@ fun ShipmentScanScreen() {
         Spacer(Modifier.height(12.dp))
         Text("Scan History • ${scans.size}", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
         Spacer(Modifier.height(8.dp))
-        LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        LazyColumn(modifier = Modifier.heightIn(max = 460.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items(scans, key = { it.id }) { scan ->
                 val linkedOrder = orders.firstOrNull { it.id == scan.orderId }
                 Card(colors = CardDefaults.cardColors(containerColor = ScanSurface), shape = RoundedCornerShape(14.dp)) {
