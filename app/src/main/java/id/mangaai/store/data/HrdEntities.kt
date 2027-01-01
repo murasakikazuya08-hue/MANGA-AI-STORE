@@ -4,7 +4,7 @@ import kotlinx.coroutines.flow.Flow
 @Entity(tableName="hrd_employees",indices=[Index(value=["employeeCode"],unique=true)])
 data class EmployeeEntity(@PrimaryKey(autoGenerate=true) val id:Long=0,val employeeCode:String,val fullName:String,val position:String,val phone:String,val joinedAtUtc:Long=System.currentTimeMillis(),val isActive:Boolean=true)
 @Entity(tableName="hrd_attendance",indices=[Index(value=["employeeId","dateKey"],unique=true),Index("dateKey")])
-data class AttendanceEntity(@PrimaryKey(autoGenerate=true) val id:Long=0,val employeeId:Long,val dateKey:String,val status:String,val checkIn:String="",val checkOut:String="",val note:String="")
+data class AttendanceEntity(@PrimaryKey(autoGenerate=true) val id:Long=0,val employeeId:Long,val dateKey:String,val status:String,val checkIn:String="",val checkOut:String="",val note:String="",val evidencePhotoUri:String="")
 @Entity(tableName="hrd_kpi",indices=[Index("employeeId"),Index("periodKey")])
 data class KpiEntity(@PrimaryKey(autoGenerate=true) val id:Long=0,val employeeId:Long,val periodKey:String,val indicator:String,val targetValue:Double,val actualValue:Double,val score:Double,val note:String="",val createdAtUtc:Long=System.currentTimeMillis())
 @Dao interface HrdDao {
