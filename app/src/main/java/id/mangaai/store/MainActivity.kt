@@ -85,7 +85,7 @@ private fun MangaStoreApp() {
     var selectedTab by remember { mutableIntStateOf(0) }
     val drawerState = androidx.compose.material3.rememberDrawerState(androidx.compose.material3.DrawerValue.Closed)
     val scope = rememberCoroutineScope()
-    val labels = listOf("Beranda", "Produk", "Stok & Gudang", "Pesanan", "Keuangan", "Scanner", "Marketplace", "Supplier", "Purchasing", "Laporan", "Aktivitas", "HRD")
+    val labels = listOf("Beranda", "Produk", "Inventory", "Pesanan", "Keuangan", "Scanner", "Marketplace", "Supplier", "Purchasing", "Laporan", "Aktivitas", "HRD")
     val icons = listOf(
         Icons.Default.Inventory2, Icons.Default.Storefront, Icons.Default.Warehouse,
         Icons.Default.ReceiptLong, Icons.Default.AccountBalanceWallet, Icons.Default.ReceiptLong,
@@ -170,7 +170,7 @@ private fun DashboardContent(padding: androidx.compose.foundation.layout.Padding
     val netCash by db.businessDao().observeNetCashFlow().collectAsState(initial = 0L)
     val menus = listOf(
         DashboardMenu("Produk", "Katalog & harga", Icons.Default.Storefront, 1),
-        DashboardMenu("Inventori", "Stok & gudang", Icons.Default.Warehouse, 2),
+        DashboardMenu("Inventori", "Inventory", Icons.Default.Warehouse, 2),
         DashboardMenu("Pesanan", "Order & pengiriman", Icons.Default.ReceiptLong, 3),
         DashboardMenu("Keuangan", "Pemasukan & biaya", Icons.Default.AccountBalanceWallet, 4)
     )
