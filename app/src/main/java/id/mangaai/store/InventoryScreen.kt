@@ -324,6 +324,59 @@ fun InventoryScreen() {
         )
     }
 
+    if (showTransferDialog) {
+        AlertDialog(
+            onDismissRequest = { showTransferDialog = false },
+            title = { Text("Mutasi Antar Rak") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    var productExpanded by remember { mutableStateOf(false) }
+                    ExposedDropdownMenuBox(expanded = productExpanded, onExpandedChange = { productExpanded = it }) {
+                        OutlinedTextField(value = products.firstOrNull { it.id == transferProductId }?.name ?: "Pilih produk", onValueChange = {}, readOnly = true, label = { Text("Produk") }, modifier = Modifier.menuAnchor().fillMaxWidth())
+                        ExposedDropdownMenu(expanded = productExpanded, onDismissRequest = { productExpanded = false }) {
+                            products.forEach { product -> DropdownMenuItem(text = { Text(product.name) }, onClick = { transferProductId = product.id; transferFromLocationId = null; transferToLocationId = null; productExpanded = false }) }
+                        }
+                    }
+                    val sourceLocations = rackAssignments.filter { it.productId == transferProductId && it.quantity > 0 }
+                    var fromExpanded by remember { mutableStateOf(false) }
+                    ExposedDropdownMenuBox(expanded = fromExpanded, onExpandedChange = { fromExpanded = it }) {
+                        OutlinedTextField(value = sourceLocations.firstOrNull { it.locationId == transferFromLocationId }?.let { it.warehouseName + " • " + it.rackCode + " (" + it.quantity + ")" } ?: "Pilih rak asal", onValueChange = {}, readOnly = true, label = { Text("Rak asal") }, modifier = Modifier.menuAnchor().fillMaxWidth())
+                        ExposedDropdownMenu(expanded = fromExpanded, onDismissRequest = { fromExpanded = false }) {
+                            sourceLocations.forEach { item -> DropdownMenuItem(text = { Text(item.warehouseName + " • " + item.rackCode + " (" + item.quantity + ")") }, onClick = { transferFromLocationId = item.locationId; if (transferToLocationId == item.locationId) transferToLocationId = null; fromExpanded = false }) }
+                        }
+                    }
+                    var toExpanded by remember { mutableStateOf(false) }
+                    ExposedDropdownMenuBox(expanded = toExpanded, onExpandedChange = { toExpanded = it }) {
+                        OutlinedTextField(value = allLocations.firstOrNull { it.id == transferToLocationId }?.let { it.rackCode } ?: "Pilih rak tujuan", onValueChange = {}, readOnly = true, label = { Text("Rak tujuan") }, modifier = Modifier.menuAnchor().fillMaxWidth())
+                        ExposedDropdownMenu(expanded = toExpanded, onDismissRequest = { toExpanded = false }) {
+                            allLocations.filter { it.id != transferFromLocationId }.forEach { loc -> DropdownMenuItem(text = { Text((warehouses.firstOrNull { it.id == loc.warehouseId }?.name ?: "Gudang") + " • " + loc.rackCode) }, onClick = { transferToLocationId = loc.id; toExpanded = false }) }
+                        }
+                    }
+                    OutlinedTextField(transferQuantity, { transferQuantity = it.filter(Char::isDigit) }, label = { Text("Jumlah unit dipindahkan") }, singleLine = true)
+                    OutlinedTextField(transferNote, { transferNote = it }, label = { Text("Catatan (opsional)") })
+                    transferError?.let { Text(it, color = Color.Red, fontSize = 12.sp) }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    val productId = transferProductId
+                    val fromId = transferFromLocationId
+                    val toId = transferToLocationId
+                    val qty = transferQuantity.toIntOrNull()
+                    if (productId == null || fromId == null || toId == null || qty == null || qty <= 0) transferError = "Pilih produk, rak asal, rak tujuan, dan jumlah yang valid."
+                    else scope.launch {
+                        val saved = db.inventoryDao().transferRackStock(productId, fromId, toId, qty, transferNote.trim())
+                        if (saved) {
+                            AuditLogger.record(context, "Mutasi Rak", productId.toString(), "TRANSFER", "Memindahkan " + qty + " unit dari rak " + fromId + " ke rak " + toId + ".")
+                            showTransferDialog = false
+                        } else transferError = "Stok rak asal tidak cukup atau tujuan tidak valid."
+                    }
+                }) { Text("Pindahkan") }
+            },
+            dismissButton = { TextButton(onClick = { showTransferDialog = false }) { Text("Batal") } }
+        )
+    }
+
     if (showAssignRackDialog) {
         AlertDialog(
             onDismissRequest = { showAssignRackDialog = false },
