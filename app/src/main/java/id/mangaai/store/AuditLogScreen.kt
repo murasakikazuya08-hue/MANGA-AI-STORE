@@ -1,6 +1,8 @@
 package id.mangaai.store
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -24,7 +26,7 @@ fun AuditLogScreen() {
     val db = remember { StoreDatabase.getInstance(context) }
     val logs by db.auditLogDao().observeRecent(500).collectAsState(initial = emptyList())
     val count by db.auditLogDao().observeCount().collectAsState(initial = 0)
-    Column(Modifier.fillMaxSize().background(Color(0xFF090D14)).padding(18.dp)) {
+    Column(Modifier.fillMaxSize().background(Color(0xFF090D14)).padding(18.dp).verticalScroll(rememberScrollState())) {
         Text("KEAMANAN & AKTIVITAS", color = Color(0xFF42D9FF), fontSize = 12.sp, fontWeight = FontWeight.Bold)
         Text("Audit Log", color = Color.White, fontSize = 27.sp, fontWeight = FontWeight.Bold)
         Text("Riwayat aktivitas admin yang tercatat di perangkat ini.", color = Color(0xFF91A4B8), fontSize = 12.sp)
@@ -39,7 +41,7 @@ fun AuditLogScreen() {
         if (logs.isEmpty()) {
             Text("Belum ada aktivitas yang tercatat. Aktivitas akan muncul setelah pencatatan audit diaktifkan pada modul terkait.", color = Color(0xFF91A4B8), fontSize = 13.sp)
         } else {
-            LazyColumn(verticalArrangement = Arrangement.spacedBy(9.dp)) {
+            LazyColumn(modifier = Modifier.heightIn(max = 460.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
                 items(logs, key = { it.id }) { log ->
                     Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF111925)), shape = RoundedCornerShape(13.dp)) {
                         Column(Modifier.fillMaxWidth().padding(13.dp)) {
