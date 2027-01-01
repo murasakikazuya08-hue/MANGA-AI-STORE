@@ -31,7 +31,8 @@ data class WarehouseLocationEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val warehouseId: Long,
     val rackCode: String,
-    val description: String = ""
+    val description: String = "",
+    val capacity: Int = 0
 )
 
 
