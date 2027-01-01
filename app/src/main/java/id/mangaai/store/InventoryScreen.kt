@@ -159,8 +159,18 @@ fun InventoryScreen() {
                                 Text("Lokasi rak belum ditentukan", color = InventoryMuted, fontSize = 11.sp)
                             } else {
                                 productAssignments.forEach { assignment ->
-                                    Text("${assignment.warehouseName} • Rak ${assignment.rackCode}: ${assignment.quantity} unit", color = InventoryBlue, fontSize = 11.sp)
+                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                        Text("${assignment.warehouseName} • Rak ${assignment.rackCode}: ${assignment.quantity} unit", color = InventoryBlue, fontSize = 11.sp, modifier = Modifier.weight(1f))
+                                        TextButton(onClick = {
+                                            scope.launch {
+                                                db.inventoryDao().deleteRackAssignment(assignment.id)
+                                                AuditLogger.record(context, "Lokasi Produk", product.id.toString(), "DELETE", "Menghapus penempatan produk dari rak ${assignment.rackCode}.")
+                                            }
+                                        }) { Text("Hapus", color = Color(0xFFD94B55), fontSize = 10.sp) }
+                                    }
                                 }
+                                val allocated = productAssignments.sumOf { it.quantity }
+                                Text("Tersebar: $allocated / ${product.stock} unit", color = if (allocated == product.stock) Color(0xFF168A58) else Color(0xFFB7791F), fontSize = 10.sp, fontWeight = FontWeight.Medium)
                             }
                             TextButton(onClick = {
                                 assignProductId = product.id
