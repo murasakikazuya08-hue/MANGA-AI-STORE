@@ -18,9 +18,12 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         MarketplaceListingEntity::class,
         SupplierEntity::class,
         StockPurchaseEntity::class,
-        AuditLogEntity::class
+        AuditLogEntity::class,
+        EmployeeEntity::class,
+        AttendanceEntity::class,
+        KpiEntity::class
     ],
-    version = 9,
+    version = 10,
     exportSchema = false
 )
 abstract class StoreDatabase : RoomDatabase() {
@@ -31,6 +34,7 @@ abstract class StoreDatabase : RoomDatabase() {
     abstract fun marketplaceListingDao(): MarketplaceListingDao
     abstract fun supplierDao(): SupplierDao
     abstract fun auditLogDao(): AuditLogDao
+    abstract fun hrdDao(): HrdDao
 
     companion object {
         private val MIGRATION_3_4 = object : Migration(3, 4) {
@@ -78,6 +82,19 @@ abstract class StoreDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_9_10 = object : Migration(9, 10) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("CREATE TABLE IF NOT EXISTS hrd_employees (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, employeeCode TEXT NOT NULL, fullName TEXT NOT NULL, position TEXT NOT NULL, phone TEXT NOT NULL, joinedAtUtc INTEGER NOT NULL, isActive INTEGER NOT NULL)")
+                db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_hrd_employees_employeeCode ON hrd_employees(employeeCode)")
+                db.execSQL("CREATE TABLE IF NOT EXISTS hrd_attendance (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, employeeId INTEGER NOT NULL, dateKey TEXT NOT NULL, status TEXT NOT NULL, checkIn TEXT NOT NULL, checkOut TEXT NOT NULL, note TEXT NOT NULL)")
+                db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_hrd_attendance_employeeId_dateKey ON hrd_attendance(employeeId, dateKey)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_hrd_attendance_dateKey ON hrd_attendance(dateKey)")
+                db.execSQL("CREATE TABLE IF NOT EXISTS hrd_kpi (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, employeeId INTEGER NOT NULL, periodKey TEXT NOT NULL, indicator TEXT NOT NULL, targetValue REAL NOT NULL, actualValue REAL NOT NULL, score REAL NOT NULL, note TEXT NOT NULL, createdAtUtc INTEGER NOT NULL)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_hrd_kpi_employeeId ON hrd_kpi(employeeId)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_hrd_kpi_periodKey ON hrd_kpi(periodKey)")
+            }
+        }
+
         @Volatile private var INSTANCE: StoreDatabase? = null
 
         fun getInstance(context: Context): StoreDatabase =
@@ -87,7 +104,7 @@ abstract class StoreDatabase : RoomDatabase() {
                     StoreDatabase::class.java,
                     "manga_ai_store.db"
                 )
-                    .addMigrations(MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9)
+                    .addMigrations(MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10)
                     .build()
                     .also { INSTANCE = it }
             }
