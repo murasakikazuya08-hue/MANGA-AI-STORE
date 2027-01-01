@@ -35,7 +35,7 @@ data class WarehouseLocationEntity(
 )
 
 
-@Entity(tableName = "product_rack_assignments", indices = [Index(value = ["productId"], unique = true), Index("locationId")])
+@Entity(tableName = "product_rack_assignments", indices = [Index(value = ["productId", "locationId"], unique = true), Index("locationId")])
 data class ProductRackAssignmentEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val productId: Long,
