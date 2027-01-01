@@ -38,6 +38,8 @@ fun InventoryScreen() {
     val warehouses by db.inventoryDao().observeWarehouses().collectAsState(initial = emptyList())
     val movements by db.inventoryDao().observeAllMovements().collectAsState(initial = emptyList())
     var activeSection by remember { mutableStateOf("Cek Stok") }
+    var searchQuery by remember { mutableStateOf("") }
+    var onlyLowStock by remember { mutableStateOf(false) }
     var selectedProductId by remember { mutableStateOf<Long?>(null) }
     var movementType by remember { mutableStateOf("IN") }
     var quantity by remember { mutableStateOf("1") }
@@ -105,10 +107,21 @@ fun InventoryScreen() {
         if (activeSection == "Cek Stok") {
         Text("Daftar stok", color = Color(0xFF172033), fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
         Spacer(Modifier.height(9.dp))
-        if (products.isEmpty()) {
-            Text("Tambahkan produk terlebih dahulu pada menu Produk.", color = InventoryMuted)
+        OutlinedTextField(value = searchQuery, onValueChange = { searchQuery = it }, modifier = Modifier.fillMaxWidth(), singleLine = true, placeholder = { Text("Cari nama produk atau SKU") })
+        Spacer(Modifier.height(6.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text("${products.count { it.stock <= 5 }} produk stok menipis (≤ 5)", color = InventoryMuted, fontSize = 12.sp)
+            FilterChip(selected = onlyLowStock, onClick = { onlyLowStock = !onlyLowStock }, label = { Text("Stok menipis") })
+        }
+        val visibleProducts = products.filter { product ->
+            val matchesQuery = product.name.contains(searchQuery, ignoreCase = true) || product.sku.contains(searchQuery, ignoreCase = true)
+            matchesQuery && (!onlyLowStock || product.stock <= 5)
+        }
+        Spacer(Modifier.height(6.dp))
+        if (visibleProducts.isEmpty()) {
+            Text(if (products.isEmpty()) "Tambahkan produk terlebih dahulu pada menu Produk." else "Produk tidak ditemukan pada filter ini.", color = InventoryMuted)
         } else {
-            products.forEach { product ->
+            visibleProducts.forEach { product ->
                 Card(
                     modifier = Modifier.fillMaxWidth().padding(bottom = 9.dp),
                     colors = CardDefaults.cardColors(containerColor = InventoryCard),
