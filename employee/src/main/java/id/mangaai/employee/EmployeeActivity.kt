@@ -1,0 +1,211 @@
+package id.mangaai.employee
+
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.compose.setContent
+import androidx.camera.core.CameraSelector
+import androidx.camera.core.ImageCapture
+import androidx.camera.core.ImageCaptureException
+import androidx.camera.core.Preview
+import androidx.camera.lifecycle.ProcessCameraProvider
+import androidx.camera.view.PreviewView
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CameraAlt
+import androidx.compose.material.icons.filled.EventAvailable
+import androidx.compose.material.icons.filled.Logout
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import coil.compose.AsyncImage
+import java.io.File
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+private val Navy = Color(0xFF101827)
+private val Cyan = Color(0xFF20D9F2)
+private val Panel = Color(0xFF1B293B)
+private val Muted = Color(0xFF9BAFC4)
+
+class EmployeeActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContent { MaterialTheme(colorScheme = darkColorScheme(primary = Cyan, background = Navy, surface = Panel)) { EmployeeApp() } }
+    }
+}
+
+private data class LocalAttendance(val date: String, val time: String, val type: String, val photo: String)
+
+@Composable
+private fun EmployeeApp() {
+    val context = LocalContext.current
+    val prefs = remember { context.getSharedPreferences("employee_test_profile", 0) }
+    var employeeCode by remember { mutableStateOf(prefs.getString("code", "") ?: "") }
+    var employeeName by remember { mutableStateOf(prefs.getString("name", "") ?: "") }
+    var loggedIn by remember { mutableStateOf(prefs.getBoolean("logged_in", false)) }
+    var showCamera by remember { mutableStateOf(false) }
+    var pendingType by remember { mutableStateOf("MASUK") }
+    var message by remember { mutableStateOf("Mode uji lokal. Akun belum diverifikasi server.") }
+    var history by remember { mutableStateOf(loadHistory(prefs)) }
+    val today = SimpleDateFormat("EEEE, dd MMMM yyyy", Locale("id", "ID")).format(Date())
+    val dateKey = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
+    val hasCheckIn = history.any { it.date == dateKey && it.type == "MASUK" }
+    val hasCheckOut = history.any { it.date == dateKey && it.type == "PULANG" }
+
+    Surface(Modifier.fillMaxSize(), color = Navy) {
+        if (!loggedIn) {
+            Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.Center) {
+                Text("MANGA AI STORE", color = Cyan, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(12.dp))
+                Text("Portal Pegawai", color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.Bold)
+                Text("Masuk untuk menguji alur absensi pegawai.", color = Muted)
+                Spacer(Modifier.height(24.dp))
+                OutlinedTextField(employeeCode, { employeeCode = it }, label = { Text("Kode pegawai") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                Spacer(Modifier.height(10.dp))
+                OutlinedTextField(employeeName, { employeeName = it }, label = { Text("Nama pegawai") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                Spacer(Modifier.height(16.dp))
+                Button(enabled = employeeCode.isNotBlank() && employeeName.isNotBlank(), onClick = {
+                    prefs.edit().putString("code", employeeCode.trim()).putString("name", employeeName.trim()).putBoolean("logged_in", true).apply()
+                    loggedIn = true
+                    message = "Mode uji lokal aktif. Login belum terhubung ke server admin."
+                }, modifier = Modifier.fillMaxWidth()) { Text("Masuk Mode Uji") }
+                Spacer(Modifier.height(10.dp))
+                Text("PENTING: versi uji ini menyimpan data hanya di HP. Belum mengirim absensi ke APK Admin.", color = Color(0xFFFFC56D), fontSize = 12.sp)
+            }
+        } else {
+            Column(Modifier.fillMaxSize()) {
+                Row(Modifier.fillMaxWidth().background(Panel).padding(18.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Column {
+                        Text("MANGA AI STORE", color = Cyan, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                        Text("Halo, " + employeeName, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                        Text("ID: " + employeeCode, color = Muted, fontSize = 12.sp)
+                    }
+                    IconButton(onClick = { prefs.edit().putBoolean("logged_in", false).apply(); loggedIn = false; showCamera = false }) { Icon(Icons.Default.Logout, contentDescription = "Keluar", tint = Cyan) }
+                }
+                Column(Modifier.fillMaxSize().padding(16.dp)) {
+                    Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(20.dp)) {
+                        Column(Modifier.fillMaxWidth().padding(18.dp)) {
+                            Text("ABSENSI HARI INI", color = Cyan, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                            Spacer(Modifier.height(8.dp))
+                            Text(today, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                            Text("Jam perangkat: " + SimpleDateFormat("HH:mm:ss", Locale.getDefault()).format(Date()), color = Muted, fontSize = 12.sp)
+                            Spacer(Modifier.height(14.dp))
+                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Button(enabled = !hasCheckIn && !showCamera, onClick = { pendingType = "MASUK"; showCamera = true }, modifier = Modifier.weight(1f)) { Icon(Icons.Default.CameraAlt, null); Spacer(Modifier.width(5.dp)); Text("Absen Masuk") }
+                                OutlinedButton(enabled = hasCheckIn && !hasCheckOut && !showCamera, onClick = { pendingType = "PULANG"; showCamera = true }, modifier = Modifier.weight(1f)) { Icon(Icons.Default.EventAvailable, null); Spacer(Modifier.width(5.dp)); Text("Absen Pulang") }
+                            }
+                            if (hasCheckIn) Text("Absensi masuk hari ini sudah tercatat.", color = Color(0xFF72E6AD), fontSize = 12.sp)
+                            if (hasCheckOut) Text("Absensi pulang hari ini sudah tercatat.", color = Color(0xFF72E6AD), fontSize = 12.sp)
+                        }
+                    }
+                    if (showCamera) {
+                        Spacer(Modifier.height(12.dp))
+                        EmployeeSelfieCamera(onCaptured = { path ->
+                            val now = Date()
+                            val row = LocalAttendance(SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(now), SimpleDateFormat("HH:mm:ss", Locale.getDefault()).format(now), pendingType, path)
+                            history = listOf(row) + history
+                            saveHistory(prefs, history)
+                            showCamera = false
+                            message = "Bukti selfie " + pendingType + " tersimpan di perangkat. Sinkronisasi cloud belum aktif."
+                        }, onCancel = { showCamera = false })
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    Text(message, color = Color(0xFFFFC56D), fontSize = 11.sp)
+                    Spacer(Modifier.height(14.dp))
+                    Text("Riwayat absensi", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                    LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        items(history) { row ->
+                            Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(14.dp)) {
+                                Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    AsyncImage(model = File(row.photo), contentDescription = "Foto selfie absensi", modifier = Modifier.size(64.dp))
+                                    Spacer(Modifier.width(12.dp))
+                                    Column {
+                                        Text(if (row.type == "MASUK") "Absen Masuk" else "Absen Pulang", color = Color.White, fontWeight = FontWeight.SemiBold)
+                                        Text(row.date + " • " + row.time, color = Muted, fontSize = 12.sp)
+                                        Text("Bukti foto tersimpan lokal", color = Cyan, fontSize = 10.sp)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun EmployeeSelfieCamera(onCaptured: (String) -> Unit, onCancel: () -> Unit) {
+    val context = LocalContext.current
+    val owner = LocalLifecycleOwner.current
+    var granted by remember { mutableStateOf(ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) }
+    var capture by remember { mutableStateOf<ImageCapture?>(null) }
+    var busy by remember { mutableStateOf(false) }
+    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted = it }
+    if (!granted) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("Izin kamera diperlukan.", color = Color.White)
+            Button(onClick = { permission.launch(Manifest.permission.CAMERA) }) { Text("Izinkan Kamera") }
+            TextButton(onClick = onCancel) { Text("Batal") }
+        }
+        return
+    }
+    AndroidView(modifier = Modifier.fillMaxWidth().height(250.dp), factory = { ctx ->
+        val view = PreviewView(ctx)
+        val future = ProcessCameraProvider.getInstance(ctx)
+        future.addListener({
+            try {
+                val provider = future.get()
+                val preview = Preview.Builder().build().also { it.surfaceProvider = view.surfaceProvider }
+                val image = ImageCapture.Builder().setCaptureMode(ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY).build()
+                provider.unbindAll()
+                provider.bindToLifecycle(owner, CameraSelector.DEFAULT_FRONT_CAMERA, preview, image)
+                capture = image
+            } catch (_: Exception) { capture = null }
+        }, ContextCompat.getMainExecutor(ctx))
+        view
+    })
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Button(enabled = capture != null && !busy, onClick = {
+            val current = capture ?: return@Button
+            busy = true
+            val dir = File(context.filesDir, "employee_attendance").apply { mkdirs() }
+            val file = File(dir, "selfie_" + System.currentTimeMillis() + ".jpg")
+            current.takePicture(ImageCapture.OutputFileOptions.Builder(file).build(), ContextCompat.getMainExecutor(context), object : ImageCapture.OnImageSavedCallback {
+                override fun onImageSaved(output: ImageCapture.OutputFileResults) { busy = false; onCaptured(file.absolutePath) }
+                override fun onError(exception: ImageCaptureException) { busy = false }
+            })
+        }, modifier = Modifier.weight(1f)) { Text(if (busy) "Menyimpan..." else "Ambil Selfie") }
+        OutlinedButton(onClick = onCancel) { Text("Batal") }
+    }
+}
+
+private fun loadHistory(prefs: android.content.SharedPreferences): List<LocalAttendance> {
+    val raw = prefs.getString("history", "") ?: ""
+    return raw.lineSequence().mapNotNull { line ->
+        val p = line.split("|", limit = 4)
+        if (p.size == 4) LocalAttendance(p[0], p[1], p[2], p[3]) else null
+    }.toList()
+}
+
+private fun saveHistory(prefs: android.content.SharedPreferences, rows: List<LocalAttendance>) {
+    prefs.edit().putString("history", rows.joinToString("\n") { it.date + "|" + it.time + "|" + it.type + "|" + it.photo }).apply()
+}
