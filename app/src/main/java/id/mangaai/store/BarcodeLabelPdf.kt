@@ -10,12 +10,14 @@ import com.google.zxing.BarcodeFormat
 import com.google.zxing.MultiFormatWriter
 import java.io.OutputStream
 
-/**
- * Creates an A4 sheet containing 24 identical Code 128 labels for one product.
- * If no dedicated barcode was entered, the SKU is encoded as the fallback value.
- */
+/** Creates one A4 page with 24 copies of a single product label. */
 fun writeProductBarcodeSheet(product: ProductEntity, output: OutputStream) {
-    val value = product.barcode?.trim()?.takeIf { it.isNotEmpty() } ?: product.sku
+    writeProductBarcodeSheet(List(24) { product }, output)
+}
+
+/** Creates a multi-page A4 PDF with one label per product (24 labels per page). */
+fun writeProductBarcodeSheet(products: List<ProductEntity>, output: OutputStream) {
+    require(products.isNotEmpty()) { "Pilih minimal satu produk." }
     val document = PdfDocument()
     val pageWidth = 595
     val pageHeight = 842
@@ -24,16 +26,6 @@ fun writeProductBarcodeSheet(product: ProductEntity, output: OutputStream) {
     val rows = 8
     val cellWidth = (pageWidth - margin * 2) / columns
     val cellHeight = (pageHeight - margin * 2) / rows
-    val barcodeMatrix = MultiFormatWriter().encode(value, BarcodeFormat.CODE_128, 420, 120)
-    val barcodeBitmap = Bitmap.createBitmap(barcodeMatrix.width, barcodeMatrix.height, Bitmap.Config.ARGB_8888)
-    for (x in 0 until barcodeMatrix.width) {
-        for (y in 0 until barcodeMatrix.height) {
-            barcodeBitmap.setPixel(x, y, if (barcodeMatrix[x, y]) android.graphics.Color.BLACK else android.graphics.Color.WHITE)
-        }
-    }
-
-    val page = document.startPage(PdfDocument.PageInfo.Builder(pageWidth, pageHeight, 1).create())
-    val canvas: Canvas = page.canvas
     val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = android.graphics.Color.LTGRAY
         style = Paint.Style.STROKE
@@ -50,27 +42,35 @@ fun writeProductBarcodeSheet(product: ProductEntity, output: OutputStream) {
     }
     val barcodePaint = Paint(Paint.FILTER_BITMAP_FLAG)
 
-    for (row in 0 until rows) {
-        for (column in 0 until columns) {
+    products.chunked(columns * rows).forEachIndexed { pageIndex, pageProducts ->
+        val page = document.startPage(PdfDocument.PageInfo.Builder(pageWidth, pageHeight, pageIndex + 1).create())
+        val canvas: Canvas = page.canvas
+        pageProducts.forEachIndexed { index, product ->
+            val row = index / columns
+            val column = index % columns
             val left = margin + column * cellWidth
             val top = margin + row * cellHeight
             val right = left + cellWidth - 5f
             val bottom = top + cellHeight - 5f
             canvas.drawRect(left, top, right, bottom, borderPaint)
-            val maxNameWidth = cellWidth - 18f
-            val productName = product.name.take(32)
-            canvas.drawText(productName, left + 8f, top + 17f, titlePaint)
+            val value = product.barcode?.trim()?.takeIf { it.isNotEmpty() } ?: product.sku
+            canvas.drawText(product.name.take(32), left + 8f, top + 17f, titlePaint)
             canvas.drawText("SKU: ${product.sku.take(24)}", left + 8f, top + 30f, detailPaint)
-            val barcodeWidth = cellWidth - 22f
-            val barcodeHeight = 48f
-            val scaled = Bitmap.createScaledBitmap(barcodeBitmap, barcodeWidth.toInt(), barcodeHeight.toInt(), false)
+            val matrix = MultiFormatWriter().encode(value, BarcodeFormat.CODE_128, 420, 120)
+            val bitmap = Bitmap.createBitmap(matrix.width, matrix.height, Bitmap.Config.ARGB_8888)
+            for (x in 0 until matrix.width) {
+                for (y in 0 until matrix.height) {
+                    bitmap.setPixel(x, y, if (matrix[x, y]) android.graphics.Color.BLACK else android.graphics.Color.WHITE)
+                }
+            }
+            val scaled = Bitmap.createScaledBitmap(bitmap, (cellWidth - 22f).toInt(), 48, false)
             canvas.drawBitmap(scaled, left + 8f, top + 35f, barcodePaint)
             canvas.drawText(value.take(30), left + 8f, top + 94f, detailPaint)
             scaled.recycle()
+            bitmap.recycle()
         }
+        document.finishPage(page)
     }
-    document.finishPage(page)
     document.writeTo(output)
     document.close()
-    barcodeBitmap.recycle()
 }
