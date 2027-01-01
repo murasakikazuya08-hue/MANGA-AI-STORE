@@ -42,10 +42,10 @@ import coil.compose.AsyncImage
 import java.text.NumberFormat
 import java.util.Locale
 
-private val ProductBg = Color(0xFF090D14)
-private val ProductCard = Color(0xFF111925)
-private val ProductCyan = Color(0xFF42D9FF)
-private val ProductMuted = Color(0xFF91A4B8)
+private val ProductBg = Color(0xFFF4F7FB)
+private val ProductCard = Color(0xFFFFFFFF)
+private val ProductCyan = Color(0xFF367CF6)
+private val ProductMuted = Color(0xFF778399)
 
 @Composable
 fun ProductScreen() {
@@ -56,7 +56,7 @@ fun ProductScreen() {
     Column(modifier = Modifier.fillMaxSize().background(ProductBg).padding(20.dp).verticalScroll(rememberScrollState())) {
         Text("KATALOG PRODUK", color = ProductCyan, fontSize = 12.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(8.dp))
-        Text("Produk", color = Color.White, fontSize = 27.sp, fontWeight = FontWeight.Bold)
+        Text("Produk", color = Color(0xFF172033), fontSize = 27.sp, fontWeight = FontWeight.Bold)
         Text("${products.size} produk tersimpan di perangkat", color = ProductMuted, fontSize = 13.sp)
         Spacer(Modifier.height(18.dp))
 
@@ -66,7 +66,7 @@ fun ProductScreen() {
         if (products.isEmpty()) {
             Card(colors = CardDefaults.cardColors(containerColor = ProductCard), shape = RoundedCornerShape(18.dp)) {
                 Column(Modifier.fillMaxWidth().padding(20.dp)) {
-                    Text("Belum ada produk", color = Color.White, fontWeight = FontWeight.SemiBold)
+                    Text("Belum ada produk", color = Color(0xFF172033), fontWeight = FontWeight.SemiBold)
                     Spacer(Modifier.height(6.dp))
                     Text("Setiap produk baru wajib dilengkapi foto.", color = ProductMuted)
                 }
@@ -82,11 +82,11 @@ fun ProductScreen() {
                                 modifier = Modifier.size(92.dp)
                             )
                             Column(Modifier.weight(1f)) {
-                                Text(product.name, color = Color.White, fontWeight = FontWeight.SemiBold)
+                                Text(product.name, color = Color(0xFF172033), fontWeight = FontWeight.SemiBold)
                                 Text("SKU: ${product.sku} • ${product.category}", color = ProductMuted, fontSize = 12.sp)
                                 Spacer(Modifier.height(8.dp))
                                 Text(formatRupiah(product.sellingPrice), color = ProductCyan, fontWeight = FontWeight.Bold)
-                                Text("Stok: ${product.stock}", color = Color.White, fontSize = 12.sp)
+                                Text("Stok: ${product.stock}", color = Color(0xFF172033), fontSize = 12.sp)
                             }
                         }
                     }
