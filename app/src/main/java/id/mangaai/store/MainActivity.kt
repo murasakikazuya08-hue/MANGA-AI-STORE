@@ -57,6 +57,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -177,11 +178,27 @@ private fun DashboardContent(padding: androidx.compose.foundation.layout.Padding
         modifier = Modifier.fillMaxSize().background(Background).padding(padding)
             .padding(horizontal = 20.dp, vertical = 18.dp).verticalScroll(rememberScrollState())
     ) {
-        Text("MANGA AI STORE", color = Cyan, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-        Spacer(Modifier.height(8.dp))
-        Text("Dashboard", color = Color(0xFF172033), fontSize = 28.sp, fontWeight = FontWeight.Bold)
-        Text("Ringkasan toko hari ini", color = Muted, fontSize = 13.sp)
-        Spacer(Modifier.height(22.dp))
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(24.dp),
+            colors = CardDefaults.cardColors(containerColor = Color(0xFF367CF6))
+        ) {
+            Column(
+                Modifier.fillMaxWidth()
+                    .background(Brush.linearGradient(listOf(Color(0xFF367CF6), Color(0xFF7658E8))))
+                    .padding(22.dp)
+            ) {
+                Text("MANGA AI STORE", color = Color.White.copy(alpha = 0.82f), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(9.dp))
+                Text("Halo, Seller! 👋", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(5.dp))
+                Text("Pantau toko, produk, pesanan, dan keuangan dalam satu tempat.", color = Color.White.copy(alpha = 0.9f), fontSize = 13.sp)
+            }
+        }
+        Spacer(Modifier.height(18.dp))
+        Text("Ringkasan toko", color = Color(0xFF172033), fontSize = 21.sp, fontWeight = FontWeight.Bold)
+        Text("Performa tokomu hari ini", color = Muted, fontSize = 12.sp)
+        Spacer(Modifier.height(16.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             SummaryCard("Total Produk", productCount.toString(), "Tersimpan", Modifier.weight(1f))
             SummaryCard("Pesanan", orderCount.toString(), "$pendingOrders menunggu proses", Modifier.weight(1f))
@@ -222,14 +239,24 @@ private fun PlaceholderScreen(title: String, description: String) {
 
 @Composable
 private fun SummaryCard(title: String, value: String, caption: String, modifier: Modifier = Modifier) {
-    Card(modifier = modifier, shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = SurfaceDark)) {
-        Column(Modifier.padding(15.dp)) {
-            Text(title, color = Muted, fontSize = 11.sp)
-            Spacer(Modifier.height(9.dp))
-            Text(value, color = Color(0xFF172033), fontSize = 23.sp, fontWeight = FontWeight.Bold)
+    val colors = when (title) {
+        "Pesanan" -> listOf(Color(0xFF3478F6), Color(0xFF55B8F5))
+        "Stok Menipis" -> listOf(Color(0xFFFF8B5E), Color(0xFFFFB15E))
+        "Nilai Pesanan" -> listOf(Color(0xFF08A982), Color(0xFF36C99B))
+        "Arus Kas Bersih" -> listOf(Color(0xFF7358E8), Color(0xFF9A78F4))
+        else -> listOf(Color(0xFF367CF6), Color(0xFF55B8F5))
+    }
+    Card(modifier = modifier, shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = colors.first())) {
+        Column(
+            Modifier.fillMaxWidth()
+                .background(Brush.linearGradient(colors))
+                .padding(16.dp)
+        ) {
+            Text(title, color = Color.White.copy(alpha = 0.88f), fontSize = 11.sp)
+            Spacer(Modifier.height(8.dp))
+            Text(value, color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(5.dp))
-            Text(caption, color = Green, fontSize = 10.sp)
+            Text(caption, color = Color.White.copy(alpha = 0.88f), fontSize = 10.sp)
         }
     }
 }
