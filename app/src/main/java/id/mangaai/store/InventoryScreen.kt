@@ -154,13 +154,18 @@ fun InventoryScreen() {
                         Column(Modifier.weight(1f)) {
                             Text(product.name, color = Color(0xFF172033), fontWeight = FontWeight.SemiBold)
                             Text("SKU: ${product.sku}", color = InventoryMuted, fontSize = 11.sp)
-                            rackAssignments.firstOrNull { it.productId == product.id }?.let { assignment ->
-                                Text("Lokasi: ${assignment.warehouseName} • Rak ${assignment.rackCode} (${assignment.quantity} unit)", color = InventoryBlue, fontSize = 11.sp)
-                            } ?: Text("Lokasi rak belum ditentukan", color = InventoryMuted, fontSize = 11.sp)
+                            val productAssignments = rackAssignments.filter { it.productId == product.id }
+                            if (productAssignments.isEmpty()) {
+                                Text("Lokasi rak belum ditentukan", color = InventoryMuted, fontSize = 11.sp)
+                            } else {
+                                productAssignments.forEach { assignment ->
+                                    Text("${assignment.warehouseName} • Rak ${assignment.rackCode}: ${assignment.quantity} unit", color = InventoryBlue, fontSize = 11.sp)
+                                }
+                            }
                             TextButton(onClick = {
                                 assignProductId = product.id
-                                assignLocationId = rackAssignments.firstOrNull { it.productId == product.id }?.locationId ?: allLocations.firstOrNull()?.id
-                                assignQuantity = (rackAssignments.firstOrNull { it.productId == product.id }?.quantity ?: product.stock).toString()
+                                assignLocationId = productAssignments.firstOrNull()?.locationId ?: allLocations.firstOrNull()?.id
+                                assignQuantity = (productAssignments.firstOrNull()?.quantity ?: 0).toString()
                                 assignError = null
                                 showAssignRackDialog = true
                             }) { Text("Atur lokasi rak", color = InventoryBlue) }
@@ -306,7 +311,11 @@ fun InventoryScreen() {
                             ExposedDropdownMenu(expanded = locationExpanded, onDismissRequest = { locationExpanded = false }) {
                                 allLocations.forEach { location ->
                                     DropdownMenuItem(text = { Text("${warehouses.firstOrNull { it.id == location.warehouseId }?.name ?: "Gudang"} • ${location.rackCode}") },
-                                        onClick = { assignLocationId = location.id; locationExpanded = false })
+                                        onClick = {
+                                            assignLocationId = location.id
+                                            assignQuantity = rackAssignments.firstOrNull { it.productId == assignProductId && it.locationId == location.id }?.quantity?.toString() ?: "0"
+                                            locationExpanded = false
+                                        })
                                 }
                             }
                         }
@@ -324,7 +333,7 @@ fun InventoryScreen() {
                     else {
                         scope.launch {
                             db.inventoryDao().saveRackAssignment(ProductRackAssignmentEntity(productId = productId, locationId = locationId, quantity = qty))
-                            AuditLogger.record(context, "Lokasi Produk", productId.toString(), "UPDATE", "Lokasi rak diperbarui untuk produk " + (products.firstOrNull { it.id == productId }?.name ?: productId) + ", jumlah " + qty + " unit.")
+                            AuditLogger.record(context, "Lokasi Produk", productId.toString(), "UPSERT", "Penempatan produk diperbarui pada rak " + (allLocations.firstOrNull { it.id == locationId }?.rackCode ?: locationId) + ", jumlah " + qty + " unit.")
                             showAssignRackDialog = false
                         }
                     }
