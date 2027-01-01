@@ -44,6 +44,9 @@ interface InventoryDao {
     @Query("SELECT * FROM product_rack_assignments WHERE productId = :productId ORDER BY updatedAtUtc DESC")
     suspend fun getRackAssignments(productId: Long): List<ProductRackAssignmentEntity>
 
+    @Query("DELETE FROM product_rack_assignments WHERE id = :assignmentId")
+    suspend fun deleteRackAssignment(assignmentId: Long): Int
+
     @Query("SELECT * FROM warehouse_locations WHERE warehouseId = :warehouseId ORDER BY rackCode COLLATE NOCASE")
     fun observeLocations(warehouseId: Long): Flow<List<WarehouseLocationEntity>>
 
