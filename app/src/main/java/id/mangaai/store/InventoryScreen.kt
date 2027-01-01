@@ -51,8 +51,8 @@ fun InventoryScreen() {
     Column(Modifier.fillMaxSize().background(InventoryBg).padding(20.dp).verticalScroll(rememberScrollState())) {
         Text("INVENTORI", color = InventoryBlue, fontSize = 12.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(7.dp))
-        Text("Stok & gudang", color = Color(0xFF172033), fontSize = 27.sp, fontWeight = FontWeight.Bold)
-        Text("Stok, gudang, dan riwayat pergerakan.", color = InventoryMuted)
+        Text("Inventory", color = Color(0xFF172033), fontSize = 27.sp, fontWeight = FontWeight.Bold)
+        Text("Pantau stok, barang masuk-keluar, mutasi, dan lokasi gudang.", color = InventoryMuted)
         Spacer(Modifier.height(16.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             InventoryMetric("Jenis produk", products.size.toString(), Modifier.weight(1f))
