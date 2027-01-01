@@ -23,8 +23,8 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-private val ScanCyan = Color(0xFF42D9FF)
-private val ScanSurface = Color(0xFF111925)
+private val ScanCyan = Color(0xFF367CF6)
+private val ScanSurface = Color(0xFFFFFFFF)
 
 @Composable
 fun ShipmentScanScreen() {
@@ -49,13 +49,13 @@ fun ShipmentScanScreen() {
         orders = db.businessDao().getOrdersForMatching()
     }
 
-    Column(Modifier.fillMaxSize().background(Color(0xFF090D14)).padding(18.dp).verticalScroll(rememberScrollState())) {
+    Column(Modifier.fillMaxSize().background(Color(0xFFF4F7FB)).padding(18.dp).verticalScroll(rememberScrollState())) {
         Text("SCANNER", color = ScanCyan, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-        Text("Dashboard Pengiriman", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Bold)
+        Text("Dashboard Pengiriman", color = Color(0xFF172033), fontSize = 25.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(16.dp))
         Card(colors = CardDefaults.cardColors(containerColor = ScanSurface), shape = RoundedCornerShape(18.dp)) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("Scan barcode / QR resi", color = Color.White, fontWeight = FontWeight.SemiBold)
+                Text("Scan barcode / QR resi", color = Color(0xFF172033), fontWeight = FontWeight.SemiBold)
                 CameraBarcodeScanner { detected ->
                     val value = detected.trim()
                     if (value.isNotBlank() && value != tracking) {
@@ -82,7 +82,7 @@ fun ShipmentScanScreen() {
                     }
                 }
                 Divider(color = Color(0xFF263648))
-                Text("Input resi manual (cadangan)", color = Color.White, fontWeight = FontWeight.SemiBold)
+                Text("Input resi manual (cadangan)", color = Color(0xFF172033), fontWeight = FontWeight.SemiBold)
                 OutlinedTextField(
                     value = tracking, onValueChange = { tracking = it; scanSource = "MANUAL" },
                     label = { Text("Nomor resi / tracking number") },
@@ -93,7 +93,7 @@ fun ShipmentScanScreen() {
                     label = { Text("Ekspedisi (otomatis terdeteksi; bisa dikoreksi)") },
                     modifier = Modifier.fillMaxWidth(), singleLine = true
                 )
-                Text("Marketplace", color = Color(0xFF91A4B8))
+                Text("Marketplace", color = Color(0xFF778399))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf("Shopee", "TikTok Shop", "Lainnya").forEach { option ->
                         FilterChip(selected = marketplace == option, onClick = { marketplace = option }, label = { Text(option) })
@@ -134,22 +134,22 @@ fun ShipmentScanScreen() {
         Spacer(Modifier.height(12.dp))
         Card(colors = CardDefaults.cardColors(containerColor = ScanSurface), shape = RoundedCornerShape(16.dp)) {
             Column(Modifier.fillMaxWidth().padding(12.dp)) {
-                Text("Ekspedisi", color = Color.White, fontWeight = FontWeight.Bold)
+                Text("Ekspedisi", color = Color(0xFF172033), fontWeight = FontWeight.Bold)
                 scans.groupingBy { it.carrier.ifBlank { "LAINNYA" } }.eachCount().forEach { (name, count) ->
-                    Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.SpaceBetween) { Text(name.uppercase(), color = Color.White); Text(count.toString(), color = Color(0xFF39D98A)) }
+                    Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.SpaceBetween) { Text(name.uppercase(), color = Color(0xFF172033)); Text(count.toString(), color = Color(0xFF39D98A)) }
                 }
             }
         }
         Spacer(Modifier.height(12.dp))
-        Text("Scan History • ${scans.size}", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+        Text("Scan History • ${scans.size}", color = Color(0xFF172033), fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
         Spacer(Modifier.height(8.dp))
         LazyColumn(modifier = Modifier.heightIn(max = 460.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items(scans, key = { it.id }) { scan ->
                 val linkedOrder = orders.firstOrNull { it.id == scan.orderId }
                 Card(colors = CardDefaults.cardColors(containerColor = ScanSurface), shape = RoundedCornerShape(14.dp)) {
                     Column(Modifier.fillMaxWidth().padding(13.dp)) {
-                        Text(scan.trackingNumber, color = Color.White, fontWeight = FontWeight.SemiBold)
-                        Text("${scan.marketplace} • ${scan.carrier.ifBlank { "Kurir belum diisi" }} • ${scan.scanSource}", color = Color(0xFF91A4B8), fontSize = 12.sp)
+                        Text(scan.trackingNumber, color = Color(0xFF172033), fontWeight = FontWeight.SemiBold)
+                        Text("${scan.marketplace} • ${scan.carrier.ifBlank { "Kurir belum diisi" }} • ${scan.scanSource}", color = Color(0xFF778399), fontSize = 12.sp)
                         Text(SimpleDateFormat("dd MMM yyyy, HH:mm", Locale("id", "ID")).format(Date(scan.createdAtUtc)), color = ScanCyan, fontSize = 11.sp)
                         Text(
                             linkedOrder?.let { "Terhubung ke pesanan: ${it.orderNumber} — ${it.customerName}" } ?: "Belum terhubung ke pesanan",
@@ -197,7 +197,7 @@ fun ShipmentScanScreen() {
                             ) {
                                 Column(Modifier.fillMaxWidth()) {
                                     Text(order.orderNumber, color = ScanCyan, fontWeight = FontWeight.SemiBold)
-                                    Text("${order.customerName} • ${order.marketplace}", color = Color.White, fontSize = 12.sp)
+                                    Text("${order.customerName} • ${order.marketplace}", color = Color(0xFF172033), fontSize = 12.sp)
                                 }
                             }
                         }
@@ -211,5 +211,5 @@ fun ShipmentScanScreen() {
 
 @Composable
 private fun ScannerSummary(title: String, value: String, accent: Color, modifier: Modifier) {
-    Card(modifier = modifier, colors = CardDefaults.cardColors(containerColor = ScanSurface), shape = RoundedCornerShape(14.dp)) { Column(Modifier.padding(10.dp)) { Text(title, color = Color(0xFF91A4B8), fontSize = 10.sp); Text(value, color = accent, fontSize = 22.sp, fontWeight = FontWeight.Bold) } }
+    Card(modifier = modifier, colors = CardDefaults.cardColors(containerColor = ScanSurface), shape = RoundedCornerShape(14.dp)) { Column(Modifier.padding(10.dp)) { Text(title, color = Color(0xFF778399), fontSize = 10.sp); Text(value, color = accent, fontSize = 22.sp, fontWeight = FontWeight.Bold) } }
 }
