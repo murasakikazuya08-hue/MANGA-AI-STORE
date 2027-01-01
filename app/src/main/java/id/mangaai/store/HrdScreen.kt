@@ -25,6 +25,14 @@ import java.util.Locale
 import android.util.Base64
 import java.security.KeyFactory
 import java.security.spec.X509EncodedKeySpec
+import android.content.Intent
+import javax.crypto.Cipher
+import javax.crypto.KeyGenerator
+import javax.crypto.spec.GCMParameterSpec
+import javax.crypto.spec.OAEPParameterSpec
+import javax.crypto.spec.PSource
+import java.security.spec.MGF1ParameterSpec
+import java.io.DataOutputStream
 
 private val HBG=Color(0xFFF4F7FB)
 private val HCARD=Color(0xFFFFFFFF)
@@ -60,6 +68,43 @@ private val HMUTED=Color(0xFF778399)
  var faceEmployeeId by remember{mutableStateOf("")}
  var showFaceCamera by remember{mutableStateOf(false)}
  var showPairingScanner by remember{mutableStateOf(false)}
+ var exportEmployeeId by remember{mutableStateOf<Long?>(null)}
+ val exportLauncher=androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.CreateDocument("application/octet-stream")){uri->
+  val id=exportEmployeeId
+  exportEmployeeId=null
+  if(uri!=null&&id!=null){
+   scope.launch{
+    try{
+     val profile=db.faceProfileDao().findByEmployee(id)?:error("Foto wajah belum didaftarkan.")
+     val paired=ctx.getSharedPreferences("hrd_face_pairing",android.content.Context.MODE_PRIVATE)
+     val deviceId=paired.getString("employee_${id}_device_id",null)?:error("Perangkat Employee belum dipasangkan.")
+     val publicEncoded=paired.getString("employee_${id}_public_key",null)?:error("Kunci publik tidak ditemukan.")
+     val publicKey=KeyFactory.getInstance("RSA").generatePublic(X509EncodedKeySpec(Base64.decode(publicEncoded,Base64.DEFAULT)))
+     val photo=File(profile.photoPath).readBytes()
+     val aes=KeyGenerator.getInstance("AES").apply{init(256)}.generateKey()
+     val cipher=Cipher.getInstance("AES/GCM/NoPadding")
+     cipher.init(Cipher.ENCRYPT_MODE,aes)
+     val encryptedPhoto=cipher.doFinal(photo)
+     val wrap=Cipher.getInstance("RSA/ECB/OAEPWithSHA-256AndMGF1Padding")
+     wrap.init(Cipher.ENCRYPT_MODE,publicKey,OAEPParameterSpec("SHA-256","MGF1",MGF1ParameterSpec.SHA1,PSource.PSpecified.DEFAULT))
+     val wrappedKey=wrap.doFinal(aes.encoded)
+     val employee=employees.firstOrNull{it.id==id}?:error("Data pegawai tidak ditemukan.")
+     ctx.contentResolver.openOutputStream(uri)?.use{stream->
+      DataOutputStream(stream).use{out->
+       out.writeUTF("MANGA_AI_FACE_PACKAGE_1")
+       out.writeUTF(employee.employeeCode)
+       out.writeUTF(deviceId)
+       out.writeInt(wrappedKey.size);out.write(wrappedKey)
+       out.writeInt(cipher.iv.size);out.write(cipher.iv)
+       out.writeInt(encryptedPhoto.size);out.write(encryptedPhoto)
+      }
+     }?:error("File tujuan tidak dapat dibuka.")
+     AuditLogger.record(ctx,"HRD Daftar Wajah",id.toString(),"EXPORT_ENCRYPTED","Mengekspor paket wajah terenkripsi untuk perangkat Employee")
+     info="Paket wajah terenkripsi berhasil dibuat. Kirim file ini ke perangkat Employee yang dipasangkan."
+    }catch(e:Exception){info="Ekspor gagal: "+(e.message?: "kesalahan tidak diketahui")}
+   }
+  }
+ }
  val today=SimpleDateFormat("EEEE, dd MMMM yyyy",Locale.getDefault()).format(Date())
  val todayKey=SimpleDateFormat("yyyy-MM-dd",Locale.getDefault()).format(Date())
 
@@ -249,6 +294,13 @@ private val HMUTED=Color(0xFF778399)
       },
       onCancel={showFaceCamera=false}
      )
+    }
+    if(faceEmployeeId.toLongOrNull()!=null){
+     val selected=faceEmployeeId.toLongOrNull()!!
+     val paired=ctx.getSharedPreferences("hrd_face_pairing",android.content.Context.MODE_PRIVATE)
+     val isPaired=paired.contains("employee_${selected}_public_key")
+     OutlinedButton(enabled=isPaired&&faceProfiles.any{it.employeeId==selected},modifier=Modifier.fillMaxWidth(),onClick={exportEmployeeId=selected;exportLauncher.launch("manga_ai_face_${selected}.maiface")}){Text("Ekspor Paket Wajah Terenkripsi")}
+     Text(if(isPaired)"Perangkat sudah dipasangkan. Paket ekspor dienkripsi untuk perangkat tersebut." else "Pasangkan perangkat Employee terlebih dahulu sebelum ekspor.",color=HMUTED,fontSize=11.sp)
     }
     HInfo(info)
     Text("Wajah terdaftar",color=Color(0xFF172033),fontWeight=FontWeight.SemiBold,fontSize=16.sp)
