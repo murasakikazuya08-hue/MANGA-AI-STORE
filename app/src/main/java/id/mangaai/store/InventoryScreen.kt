@@ -54,6 +54,8 @@ fun InventoryScreen() {
     var selectedLocationId by remember { mutableStateOf<Long?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     var showDialog by remember { mutableStateOf(false) }
+    var movementScanning by remember { mutableStateOf(false) }
+    var opnameScanning by remember { mutableStateOf(false) }
     var showWarehouseDialog by remember { mutableStateOf(false) }
     var warehouseName by remember { mutableStateOf("") }
     var warehouseAddress by remember { mutableStateOf("") }
@@ -300,6 +302,17 @@ fun InventoryScreen() {
             title = { Text("Stock Opname Produk") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("Pilih produk atau scan barcode", color = InventoryMuted, fontSize = 12.sp)
+                        TextButton(onClick = { opnameScanning = !opnameScanning }) { Text(if (opnameScanning) "Tutup scanner" else "Scan barcode") }
+                    }
+                    if (opnameScanning) {
+                        CameraBarcodeScanner { code ->
+                            val match = products.firstOrNull { it.sku.equals(code.trim(), ignoreCase = true) }
+                            if (match != null) { opnameProductId = match.id; opnameCountedQty = match.stock.toString(); opnameScanning = false; opnameError = null }
+                            else opnameError = "Barcode tidak cocok dengan SKU produk yang terdaftar."
+                        }
+                    }
                     var expanded by remember { mutableStateOf(false) }
                     ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = it }) {
                         OutlinedTextField(products.firstOrNull { it.id == opnameProductId }?.name ?: "Pilih produk", {}, readOnly = true, label = { Text("Produk") }, modifier = Modifier.menuAnchor().fillMaxWidth())
@@ -337,6 +350,17 @@ fun InventoryScreen() {
             title = { Text("Catat pergerakan stok") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("Pilih produk atau scan barcode", color = InventoryMuted, fontSize = 12.sp)
+                        TextButton(onClick = { movementScanning = !movementScanning }) { Text(if (movementScanning) "Tutup scanner" else "Scan barcode") }
+                    }
+                    if (movementScanning) {
+                        CameraBarcodeScanner { code ->
+                            val match = products.firstOrNull { it.sku.equals(code.trim(), ignoreCase = true) }
+                            if (match != null) { selectedProductId = match.id; movementScanning = false; error = null }
+                            else error = "Barcode tidak cocok dengan SKU produk yang terdaftar."
+                        }
+                    }
                     var productExpanded by remember { mutableStateOf(false) }
                     ExposedDropdownMenuBox(expanded = productExpanded, onExpandedChange = { productExpanded = it }) {
                         OutlinedTextField(value = products.firstOrNull { it.id == selectedProductId }?.name ?: "Pilih produk", onValueChange = {}, readOnly = true, label = { Text("Produk") }, modifier = Modifier.menuAnchor().fillMaxWidth(), trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = productExpanded) })
