@@ -1,4 +1,4 @@
-name: Build Android Debug APK
+name: Build Android Admin and Employee APKs
 
 on:
   workflow_dispatch:
@@ -23,13 +23,24 @@ jobs:
         with:
           gradle-version: '8.11.1'
 
-      - name: Build debug APK
-        run: gradle assembleDebug
+      - name: Build Admin debug APK
+        run: gradle :app:assembleDebug
 
-      - name: Upload APK artifact
+      - name: Build Employee debug APK
+        run: gradle :employee:assembleDebug
+
+      - name: Upload Admin APK
         uses: actions/upload-artifact@v4
         with:
-          name: manga-ai-store-debug-apk
+          name: manga-ai-store-admin-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload Employee APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: manga-ai-store-employee-debug-apk
+          path: employee/build/outputs/apk/debug/employee-debug.apk
           if-no-files-found: error
           retention-days: 14
