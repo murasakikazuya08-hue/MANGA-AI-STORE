@@ -76,6 +76,8 @@ private fun EmployeeApp() {
     var loggedIn by remember { mutableStateOf(prefs.getBoolean("logged_in", false)) }
     var showCamera by remember { mutableStateOf(false) }
     var showPairing by remember { mutableStateOf(false) }
+    var pendingType by remember { mutableStateOf("MASUK") }
+    var message by remember { mutableStateOf("Mode uji lokal. Akun belum diverifikasi server.") }
     val importFacePackage = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
             try {
@@ -117,8 +119,7 @@ private fun EmployeeApp() {
             }
         }
     }
-    var pendingType by remember { mutableStateOf("MASUK") }
-    var message by remember { mutableStateOf("Mode uji lokal. Akun belum diverifikasi server.") }
+
     var history by remember { mutableStateOf(loadHistory(prefs)) }
     val today = SimpleDateFormat("EEEE, dd MMMM yyyy", Locale("id", "ID")).format(Date())
     val dateKey = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
