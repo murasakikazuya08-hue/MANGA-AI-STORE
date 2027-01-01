@@ -118,10 +118,16 @@ private val HMUTED=Color(0xFF778399)
          val timeKey=SimpleDateFormat("HH:mm:ss",Locale.getDefault()).format(capturedAt)
          scope.launch{
           try{
-           db.hrdDao().saveAttendance(AttendanceEntity(employeeId=selectedId,dateKey=dateKey,status="HADIR",checkIn=timeKey,note=note.trim(),evidencePhotoUri=photoPath))
-           AuditLogger.record(ctx,"HRD Absensi",selectedId.toString(),"CHECK_IN","Absen masuk dengan selfie pada "+dateKey+" "+timeKey)
-           info="Absensi berhasil disimpan. Foto bukti tersimpan di perangkat."
-          }catch(e:Exception){info="Gagal menyimpan absensi: "+(e.message?: "coba lagi")}
+           val existing=db.hrdDao().findAttendance(selectedId,dateKey)
+           if(existing!=null){
+            File(photoPath).delete()
+            info="Pegawai ini sudah memiliki catatan absensi untuk tanggal "+dateKey+". Data sebelumnya dipertahankan."
+           }else{
+            db.hrdDao().saveAttendance(AttendanceEntity(employeeId=selectedId,dateKey=dateKey,status="HADIR",checkIn=timeKey,note=note.trim(),evidencePhotoUri=photoPath))
+            AuditLogger.record(ctx,"HRD Absensi",selectedId.toString(),"CHECK_IN","Absen masuk dengan selfie pada "+dateKey+" "+timeKey)
+            info="Absensi berhasil disimpan. Foto bukti tersimpan di perangkat."
+           }
+          }catch(e:Exception){File(photoPath).delete();info="Gagal menyimpan absensi: "+(e.message?: "coba lagi")}
           showSelfieCamera=false
          }
         }
@@ -134,9 +140,14 @@ private val HMUTED=Color(0xFF778399)
       val selectedId=empId.toLongOrNull()
       if(selectedId!=null)scope.launch{
        val dateKey=SimpleDateFormat("yyyy-MM-dd",Locale.getDefault()).format(Date())
-       db.hrdDao().saveAttendance(AttendanceEntity(employeeId=selectedId,dateKey=dateKey,status=status,note=note.trim()))
-       AuditLogger.record(ctx,"HRD Absensi",selectedId.toString(),status,"Mencatat status "+status+" pada "+dateKey)
-       info="Status "+status+" tersimpan untuk "+dateKey
+       val existing=db.hrdDao().findAttendance(selectedId,dateKey)
+       if(existing!=null){
+        info="Pegawai ini sudah memiliki catatan absensi untuk tanggal "+dateKey+". Data sebelumnya dipertahankan."
+       }else{
+        db.hrdDao().saveAttendance(AttendanceEntity(employeeId=selectedId,dateKey=dateKey,status=status,note=note.trim()))
+        AuditLogger.record(ctx,"HRD Absensi",selectedId.toString(),status,"Mencatat status "+status+" pada "+dateKey)
+        info="Status "+status+" tersimpan untuk "+dateKey
+       }
       }
      }){Text("Simpan Status "+status)}
     }
