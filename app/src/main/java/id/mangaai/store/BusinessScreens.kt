@@ -1,6 +1,8 @@
 package id.mangaai.store
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -43,7 +45,7 @@ fun OrdersScreen() {
     var statusKind by remember { mutableStateOf("SHIPPING") }
     val scope = rememberCoroutineScope()
 
-    Column(Modifier.fillMaxSize().background(PageBg).padding(20.dp)) {
+    Column(Modifier.fillMaxSize().background(PageBg).padding(20.dp).verticalScroll(rememberScrollState())) {
         Text("Pesanan", color = Color.White, fontSize = 27.sp, fontWeight = FontWeight.Bold)
         Text("Kelola order dan status pengiriman", color = SubtleText)
         Spacer(Modifier.height(16.dp))
@@ -59,7 +61,7 @@ fun OrdersScreen() {
         if (orders.isEmpty()) {
             Text("Belum ada pesanan. Tambahkan pesanan pertama untuk mulai mencatat order.", color = SubtleText)
         } else {
-            LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            LazyColumn(modifier = Modifier.heightIn(max = 460.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 items(orders, key = { it.id }) { order ->
                     Card(colors = CardDefaults.cardColors(containerColor = CardBg), shape = RoundedCornerShape(14.dp)) {
                         Column(Modifier.fillMaxWidth().padding(14.dp)) {
@@ -165,7 +167,7 @@ fun FinanceScreen() {
         else -> listOf("Penjualan", "Pendapatan Lainnya")
     }
 
-    Column(Modifier.fillMaxSize().background(PageBg).padding(20.dp)) {
+    Column(Modifier.fillMaxSize().background(PageBg).padding(20.dp).verticalScroll(rememberScrollState())) {
         Text("Keuangan", color = Color.White, fontSize = 27.sp, fontWeight = FontWeight.Bold)
         Text("Modal, omzet, biaya, dan laba toko", color = SubtleText)
         Spacer(Modifier.height(14.dp))
@@ -199,7 +201,7 @@ fun FinanceScreen() {
         if (entries.isEmpty()) {
             Text("Belum ada transaksi keuangan.", color = SubtleText)
         } else {
-            LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            LazyColumn(modifier = Modifier.heightIn(max = 460.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 items(entries, key = { it.id }) { entry ->
                     val label = when (entry.entryType) {
                         "CAPITAL" -> "Modal"
