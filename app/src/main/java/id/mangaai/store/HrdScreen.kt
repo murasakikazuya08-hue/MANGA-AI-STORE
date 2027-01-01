@@ -1,5 +1,7 @@
 package id.mangaai.store
 import androidx.compose.foundation.background
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -32,7 +34,7 @@ private val HMUTED=Color(0xFF91A4B8)
  var status by remember{mutableStateOf("HADIR")};var masuk by remember{mutableStateOf("09:00")};var pulang by remember{mutableStateOf("17:00")}
  var period by remember{mutableStateOf(SimpleDateFormat("yyyy-MM",Locale.US).format(Date()))}
  var indicator by remember{mutableStateOf("")};var target by remember{mutableStateOf("")};var actual by remember{mutableStateOf("")};var note by remember{mutableStateOf("")};var info by remember{mutableStateOf("")}
- Column(Modifier.fillMaxSize().background(HBG).padding(16.dp)){
+ Column(Modifier.fillMaxSize().background(HBG).padding(16.dp).verticalScroll(rememberScrollState())){
   Text("HUMAN RESOURCES",color=HCYAN,fontSize=12.sp,fontWeight=FontWeight.Bold)
   Text("HRD & Kepegawaian",color=Color.White,fontSize=26.sp,fontWeight=FontWeight.Bold)
   Text("Kelola pegawai, kehadiran, dan performa tim.",color=HMUTED,fontSize=12.sp)
@@ -67,5 +69,5 @@ private val HMUTED=Color(0xFF91A4B8)
 }
 @Composable private fun HField(v:String,onChange:(String)->Unit,label:String){OutlinedTextField(v,onChange,label={Text(label)},modifier=Modifier.fillMaxWidth(),singleLine=true)}
 @Composable private fun HInfo(s:String){if(s.isNotBlank())Text(s,color=HCYAN,fontSize=12.sp,modifier=Modifier.padding(5.dp))}
-@Composable private fun HList(content:androidx.compose.foundation.lazy.LazyListScope.()->Unit){LazyColumn(verticalArrangement=Arrangement.spacedBy(7.dp),content=content)}
+@Composable private fun HList(content:androidx.compose.foundation.lazy.LazyListScope.()->Unit){LazyColumn(modifier=Modifier.heightIn(max=460.dp),verticalArrangement=Arrangement.spacedBy(7.dp),content=content)}
 @Composable private fun HCard(title:String,subtitle:String){Card(colors=CardDefaults.cardColors(containerColor=HCARD),shape=RoundedCornerShape(13.dp),modifier=Modifier.fillMaxWidth()){Column(Modifier.padding(12.dp)){Text(title,color=Color.White,fontWeight=FontWeight.SemiBold);Spacer(Modifier.height(4.dp));Text(subtitle,color=HMUTED,fontSize=12.sp)}}}
