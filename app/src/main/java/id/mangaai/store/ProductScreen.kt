@@ -53,7 +53,7 @@ fun ProductScreen() {
     val products by vm.products.collectAsState()
     var showAdd by remember { mutableStateOf(false) }
 
-    Column(modifier = Modifier.fillMaxSize().background(ProductBg).padding(20.dp)) {
+    Column(modifier = Modifier.fillMaxSize().background(ProductBg).padding(20.dp).verticalScroll(rememberScrollState())) {
         Text("KATALOG PRODUK", color = ProductCyan, fontSize = 12.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(8.dp))
         Text("Produk", color = Color.White, fontSize = 27.sp, fontWeight = FontWeight.Bold)
@@ -72,8 +72,8 @@ fun ProductScreen() {
                 }
             }
         } else {
-            androidx.compose.foundation.lazy.LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                items(products, key = { it.id }) { product ->
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                products.forEach { product ->
                     Card(colors = CardDefaults.cardColors(containerColor = ProductCard), shape = RoundedCornerShape(16.dp)) {
                         Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             AsyncImage(
