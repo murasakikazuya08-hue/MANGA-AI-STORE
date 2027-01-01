@@ -264,6 +264,18 @@ fun InventoryScreen() {
                             }
                         }
                     }
+                    val movementLocations = allLocations.filter { it.warehouseId == selectedWarehouseId }
+                    if (selectedWarehouseId != null && movementLocations.isNotEmpty()) {
+                        var movementRackExpanded by remember { mutableStateOf(false) }
+                        ExposedDropdownMenuBox(expanded = movementRackExpanded, onExpandedChange = { movementRackExpanded = it }) {
+                            OutlinedTextField(value = movementLocations.firstOrNull { it.id == selectedLocationId }?.rackCode ?: "Pilih rak (opsional)", onValueChange = {}, readOnly = true, label = { Text("Rak tujuan / asal") }, modifier = Modifier.menuAnchor().fillMaxWidth(), trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = movementRackExpanded) })
+                            ExposedDropdownMenu(expanded = movementRackExpanded, onDismissRequest = { movementRackExpanded = false }) {
+                                DropdownMenuItem(text = { Text("Tanpa rak") }, onClick = { selectedLocationId = null; movementRackExpanded = false })
+                                movementLocations.forEach { location -> DropdownMenuItem(text = { Text(location.rackCode) }, onClick = { selectedLocationId = location.id; movementRackExpanded = false }) }
+                            }
+                        }
+                        Text("Jika rak dipilih, jumlah stok rak ikut diperbarui.", color = InventoryMuted, fontSize = 11.sp)
+                    }
                     OutlinedTextField(note, { note = it }, label = { Text("Catatan (opsional)") })
                     error?.let { Text(it, color = Color.Red, fontSize = 12.sp) }
                 }
