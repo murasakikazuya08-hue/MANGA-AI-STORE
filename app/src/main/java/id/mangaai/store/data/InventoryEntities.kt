@@ -24,3 +24,12 @@ data class StockMovementEntity(
     val note: String = "",
     val createdAtUtc: Long = System.currentTimeMillis()
 )
+
+
+@Entity(tableName = "warehouse_locations", indices = [Index("warehouseId")])
+data class WarehouseLocationEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val warehouseId: Long,
+    val rackCode: String,
+    val description: String = ""
+)
