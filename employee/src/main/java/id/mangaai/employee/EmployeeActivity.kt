@@ -13,6 +13,7 @@ import androidx.camera.core.ImageCaptureException
 import androidx.camera.core.Preview
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -27,6 +28,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -66,6 +68,7 @@ private fun EmployeeApp() {
     var employeeName by remember { mutableStateOf(prefs.getString("name", "") ?: "") }
     var loggedIn by remember { mutableStateOf(prefs.getBoolean("logged_in", false)) }
     var showCamera by remember { mutableStateOf(false) }
+    var showPairing by remember { mutableStateOf(false) }
     var pendingType by remember { mutableStateOf("MASUK") }
     var message by remember { mutableStateOf("Mode uji lokal. Akun belum diverifikasi server.") }
     var history by remember { mutableStateOf(loadHistory(prefs)) }
@@ -105,6 +108,9 @@ private fun EmployeeApp() {
                     IconButton(onClick = { prefs.edit().putBoolean("logged_in", false).apply(); loggedIn = false; showCamera = false }) { Icon(Icons.Default.Logout, contentDescription = "Keluar", tint = Cyan) }
                 }
                 Column(Modifier.fillMaxSize().padding(16.dp)) {
+                    OutlinedButton(onClick = { showPairing = true }, modifier = Modifier.fillMaxWidth()) { Text("Hubungkan Perangkat Admin (Offline)") }
+                    if (showPairing) DevicePairingDialog(employeeCode = employeeCode, employeeName = employeeName, onDismiss = { showPairing = false })
+                    Spacer(Modifier.height(10.dp))
                     Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(20.dp)) {
                         Column(Modifier.fillMaxWidth().padding(18.dp)) {
                             Text("ABSENSI HARI INI", color = Cyan, fontWeight = FontWeight.Bold, fontSize = 12.sp)
