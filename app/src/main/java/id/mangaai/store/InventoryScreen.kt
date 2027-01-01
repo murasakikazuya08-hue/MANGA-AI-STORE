@@ -36,6 +36,7 @@ fun InventoryScreen() {
     val products by db.productDao().observeAll().collectAsState(initial = emptyList())
     val warehouses by db.inventoryDao().observeWarehouses().collectAsState(initial = emptyList())
     val movements by db.inventoryDao().observeAllMovements().collectAsState(initial = emptyList())
+    var activeSection by remember { mutableStateOf("Cek Stok") }
     var selectedProductId by remember { mutableStateOf<Long?>(null) }
     var movementType by remember { mutableStateOf("IN") }
     var quantity by remember { mutableStateOf("1") }
@@ -53,7 +54,26 @@ fun InventoryScreen() {
         Spacer(Modifier.height(7.dp))
         Text("Inventory", color = Color(0xFF172033), fontSize = 27.sp, fontWeight = FontWeight.Bold)
         Text("Pantau stok, barang masuk-keluar, mutasi, dan lokasi gudang.", color = InventoryMuted)
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(14.dp))
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+            listOf("Cek Stok", "Barang Masuk", "Barang Keluar", "Riwayat Mutasi", "Gudang").forEach { section ->
+                FilterChip(
+                    selected = activeSection == section,
+                    onClick = {
+                        activeSection = section
+                        if (section == "Barang Masuk" || section == "Barang Keluar") {
+                            movementType = if (section == "Barang Masuk") "IN" else "OUT"
+                            selectedProductId = null
+                            showDialog = true
+                            error = null
+                        }
+                    },
+                    label = { Text(section, fontSize = 11.sp) }
+                )
+            }
+        }
+        Spacer(Modifier.height(14.dp))
+        if (activeSection == "Cek Stok" || activeSection == "Gudang") {
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             InventoryMetric("Jenis produk", products.size.toString(), Modifier.weight(1f))
             InventoryMetric("Total unit", products.sumOf { it.stock }.toString(), Modifier.weight(1f))
@@ -80,6 +100,8 @@ fun InventoryScreen() {
             }
         }
         Spacer(Modifier.height(12.dp))
+        }
+        if (activeSection == "Cek Stok") {
         Text("Daftar stok", color = Color(0xFF172033), fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
         Spacer(Modifier.height(9.dp))
         if (products.isEmpty()) {
@@ -110,6 +132,8 @@ fun InventoryScreen() {
             }
         }
         Spacer(Modifier.height(14.dp))
+        }
+        if (activeSection == "Riwayat Mutasi" || activeSection == "Cek Stok") {
         Text("Riwayat Pergerakan Stok • ${movements.size}", color = Color(0xFF172033), fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
         Spacer(Modifier.height(8.dp))
         if (movements.isEmpty()) {
@@ -139,6 +163,7 @@ fun InventoryScreen() {
                     }
                 }
             }
+        }
         }
     }
 
