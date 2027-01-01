@@ -25,9 +25,10 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         WarehouseLocationEntity::class,
         ProductRackAssignmentEntity::class,
         StockOpnameEntity::class,
-        PurchaseOrderChecklistEntity::class
+        PurchaseOrderChecklistEntity::class,
+        FaceProfileEntity::class
     ],
-    version = 18,
+    version = 19,
     exportSchema = false
 )
 abstract class StoreDatabase : RoomDatabase() {
@@ -39,6 +40,7 @@ abstract class StoreDatabase : RoomDatabase() {
     abstract fun supplierDao(): SupplierDao
     abstract fun auditLogDao(): AuditLogDao
     abstract fun hrdDao(): HrdDao
+    abstract fun faceProfileDao(): FaceProfileDao
     abstract fun purchaseOrderChecklistDao(): PurchaseOrderChecklistDao
 
     companion object {
@@ -162,6 +164,13 @@ abstract class StoreDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_18_19 = object : Migration(18, 19) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("CREATE TABLE IF NOT EXISTS hrd_face_profiles (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, employeeId INTEGER NOT NULL, photoPath TEXT NOT NULL, enrolledAtUtc INTEGER NOT NULL, isActive INTEGER NOT NULL)")
+                db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_hrd_face_profiles_employeeId ON hrd_face_profiles(employeeId)")
+            }
+        }
+
         @Volatile private var INSTANCE: StoreDatabase? = null
 
         fun getInstance(context: Context): StoreDatabase =
@@ -171,7 +180,7 @@ abstract class StoreDatabase : RoomDatabase() {
                     StoreDatabase::class.java,
                     "manga_ai_store.db"
                 )
-                    .addMigrations(MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15, MIGRATION_15_16, MIGRATION_16_17, MIGRATION_17_18)
+                    .addMigrations(MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15, MIGRATION_15_16, MIGRATION_16_17, MIGRATION_17_18, MIGRATION_18_19)
                     .build()
                     .also { INSTANCE = it }
             }
