@@ -65,6 +65,13 @@ fun InventoryScreen() {
     var assignLocationId by remember { mutableStateOf<Long?>(null) }
     var assignQuantity by remember { mutableStateOf("0") }
     var assignError by remember { mutableStateOf<String?>(null) }
+    var showTransferDialog by remember { mutableStateOf(false) }
+    var transferProductId by remember { mutableStateOf<Long?>(null) }
+    var transferFromLocationId by remember { mutableStateOf<Long?>(null) }
+    var transferToLocationId by remember { mutableStateOf<Long?>(null) }
+    var transferQuantity by remember { mutableStateOf("1") }
+    var transferNote by remember { mutableStateOf("") }
+    var transferError by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
 
     Column(Modifier.fillMaxSize().background(InventoryBg).padding(20.dp).verticalScroll(rememberScrollState())) {
@@ -74,7 +81,7 @@ fun InventoryScreen() {
         Text("Pantau stok, barang masuk-keluar, mutasi, dan lokasi gudang.", color = InventoryMuted)
         Spacer(Modifier.height(14.dp))
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-            listOf("Cek Stok", "Barang Masuk", "Barang Keluar", "Riwayat Mutasi", "Gudang").forEach { section ->
+            listOf("Cek Stok", "Barang Masuk", "Barang Keluar", "Pindah Rak", "Riwayat Mutasi", "Gudang").forEach { section ->
                 FilterChip(
                     selected = activeSection == section,
                     onClick = {
@@ -84,6 +91,14 @@ fun InventoryScreen() {
                             selectedProductId = null
                             showDialog = true
                             error = null
+                        } else if (section == "Pindah Rak") {
+                            transferProductId = products.firstOrNull()?.id
+                            transferFromLocationId = null
+                            transferToLocationId = null
+                            transferQuantity = "1"
+                            transferNote = ""
+                            transferError = null
+                            showTransferDialog = true
                         }
                     },
                     label = { Text(section, fontSize = 11.sp) }
