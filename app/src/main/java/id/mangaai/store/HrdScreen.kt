@@ -49,6 +49,9 @@ private val HMUTED=Color(0xFF778399)
  var actual by remember{mutableStateOf("")}
  var note by remember{mutableStateOf("")}
  var info by remember{mutableStateOf("")}
+ val attendancePrefs=remember{ctx.getSharedPreferences("hrd_attendance_settings",android.content.Context.MODE_PRIVATE)}
+ var workStart by remember{mutableStateOf(attendancePrefs.getString("work_start","09:00")?:"09:00")}
+ var workEnd by remember{mutableStateOf(attendancePrefs.getString("work_end","17:00")?:"17:00")}
  var showSelfieCamera by remember{mutableStateOf(false)}
  val today=SimpleDateFormat("EEEE, dd MMMM yyyy",Locale.getDefault()).format(Date())
  val todayKey=SimpleDateFormat("yyyy-MM-dd",Locale.getDefault()).format(Date())
@@ -74,6 +77,17 @@ private val HMUTED=Color(0xFF778399)
     Text("ABSENSI DENGAN SELFIE",color=HCYAN,fontSize=11.sp,fontWeight=FontWeight.Bold)
     Text("Tanggal otomatis dari perangkat",color=Color(0xFF172033),fontWeight=FontWeight.SemiBold)
     Text(today+" • "+todayKey,color=HMUTED,fontSize=12.sp)
+    Text("Jadwal kerja",color=Color(0xFF172033),fontWeight=FontWeight.SemiBold,fontSize=14.sp)
+    Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+     Column(Modifier.weight(1f)) { HField(workStart,{workStart=it},"Jam mulai (HH:mm)") }
+     Column(Modifier.weight(1f)) { HField(workEnd,{workEnd=it},"Jam selesai (HH:mm)") }
+    }
+    OutlinedButton(
+     enabled=attendanceMinutes(workStart)!=null&&attendanceMinutes(workEnd)!=null&&attendanceMinutes(workEnd)!!>attendanceMinutes(workStart)!!,
+     modifier=Modifier.fillMaxWidth(),
+     onClick={attendancePrefs.edit().putString("work_start",workStart).putString("work_end",workEnd).apply();info="Jadwal kerja disimpan."}
+    ){Text("Simpan Jadwal Kerja")}
+    Text("Jadwal tersimpan di perangkat ini. Jam terlambat dihitung dari jam mulai.",color=HMUTED,fontSize=11.sp)
     var employeeExpanded by remember{mutableStateOf(false)}
     ExposedDropdownMenuBox(expanded=employeeExpanded,onExpandedChange={employeeExpanded=it}) {
      OutlinedTextField(
@@ -135,6 +149,12 @@ private val HMUTED=Color(0xFF778399)
        Column(Modifier.padding(12.dp),verticalArrangement=Arrangement.spacedBy(5.dp)){
         Text(who+" • "+a.dateKey,color=Color(0xFF172033),fontWeight=FontWeight.SemiBold)
         Text(a.status+" • Jam masuk: "+if(a.checkIn.isBlank())"-" else a.checkIn,color=HMUTED,fontSize=12.sp)
+        val lateMinutes=if(a.status=="HADIR") {
+         val actualMinutes=attendanceMinutes(a.checkIn)
+         val scheduledMinutes=attendanceMinutes(workStart)
+         if(actualMinutes!=null&&scheduledMinutes!=null)(actualMinutes-scheduledMinutes).coerceAtLeast(0) else 0
+        } else 0
+        if(a.status=="HADIR") Text(if(lateMinutes>0)"Terlambat $lateMinutes menit" else "Tepat waktu",color=if(lateMinutes>0)Color(0xFFB7791F) else Color(0xFF168A58),fontSize=11.sp)
         if(a.evidencePhotoUri.isNotBlank()){
          AsyncImage(model=File(a.evidencePhotoUri),contentDescription="Foto bukti absensi "+who,modifier=Modifier.fillMaxWidth().height(170.dp))
          Text("Bukti selfie tersimpan",color=Color(0xFF168A58),fontSize=11.sp)
@@ -168,3 +188,12 @@ private val HMUTED=Color(0xFF778399)
 @Composable private fun HInfo(s:String){if(s.isNotBlank())Text(s,color=HCYAN,fontSize=12.sp,modifier=Modifier.padding(5.dp))}
 @Composable private fun HList(content:androidx.compose.foundation.lazy.LazyListScope.()->Unit){LazyColumn(modifier=Modifier.heightIn(max=460.dp),verticalArrangement=Arrangement.spacedBy(7.dp),content=content)}
 @Composable private fun HCard(title:String,subtitle:String){Card(colors=CardDefaults.cardColors(containerColor=HCARD),shape=RoundedCornerShape(13.dp),modifier=Modifier.fillMaxWidth()){Column(Modifier.padding(12.dp)){Text(title,color=Color(0xFF172033),fontWeight=FontWeight.SemiBold);Spacer(Modifier.height(4.dp));Text(subtitle,color=HMUTED,fontSize=12.sp)}}}
+
+private fun attendanceMinutes(value:String):Int? {
+ val parts=value.trim().split(":")
+ if(parts.size<2)return null
+ val hour=parts[0].toIntOrNull()?:return null
+ val minute=parts[1].toIntOrNull()?:return null
+ if(hour !in 0..23 || minute !in 0..59)return null
+ return hour*60+minute
+}
