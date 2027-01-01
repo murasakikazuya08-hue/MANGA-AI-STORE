@@ -33,6 +33,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
+import androidx.core.net.toUri
+import com.google.mlkit.vision.common.InputImage
+import com.google.mlkit.vision.face.FaceDetection
+import com.google.mlkit.vision.face.FaceDetectorOptions
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import coil.compose.AsyncImage
 import java.io.File
@@ -159,6 +163,7 @@ private fun EmployeeSelfieCamera(onCaptured: (String) -> Unit, onCancel: () -> U
     var granted by remember { mutableStateOf(ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) }
     var capture by remember { mutableStateOf<ImageCapture?>(null) }
     var busy by remember { mutableStateOf(false) }
+    var validationMessage by remember { mutableStateOf("Pastikan hanya satu wajah terlihat jelas.") }
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted = it }
     if (!granted) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -183,6 +188,7 @@ private fun EmployeeSelfieCamera(onCaptured: (String) -> Unit, onCancel: () -> U
         }, ContextCompat.getMainExecutor(ctx))
         view
     })
+    Text(validationMessage, color = Muted, fontSize = 11.sp)
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Button(enabled = capture != null && !busy, onClick = {
             val current = capture ?: return@Button
@@ -190,8 +196,50 @@ private fun EmployeeSelfieCamera(onCaptured: (String) -> Unit, onCancel: () -> U
             val dir = File(context.filesDir, "employee_attendance").apply { mkdirs() }
             val file = File(dir, "selfie_" + System.currentTimeMillis() + ".jpg")
             current.takePicture(ImageCapture.OutputFileOptions.Builder(file).build(), ContextCompat.getMainExecutor(context), object : ImageCapture.OnImageSavedCallback {
-                override fun onImageSaved(output: ImageCapture.OutputFileResults) { busy = false; onCaptured(file.absolutePath) }
-                override fun onError(exception: ImageCaptureException) { busy = false }
+                override fun onImageSaved(output: ImageCapture.OutputFileResults) {
+                    val options = FaceDetectorOptions.Builder()
+                        .setPerformanceMode(FaceDetectorOptions.PERFORMANCE_MODE_ACCURATE)
+                        .setLandmarkMode(FaceDetectorOptions.LANDMARK_MODE_NONE)
+                        .setClassificationMode(FaceDetectorOptions.CLASSIFICATION_MODE_NONE)
+                        .build()
+                    val detector = FaceDetection.getClient(options)
+                    try {
+                        val input = InputImage.fromFilePath(context, file.toUri())
+                        detector.process(input)
+                            .addOnSuccessListener { faces ->
+                                busy = false
+                                when {
+                                    faces.size == 1 -> {
+                                        validationMessage = "Satu wajah terdeteksi. Ini pemeriksaan keberadaan wajah, bukan pencocokan identitas."
+                                        onCaptured(file.absolutePath)
+                                    }
+                                    faces.isEmpty() -> {
+                                        file.delete()
+                                        validationMessage = "Wajah tidak terdeteksi. Coba ambil selfie dengan pencahayaan cukup."
+                                    }
+                                    else -> {
+                                        file.delete()
+                                        validationMessage = "Terdeteksi lebih dari satu wajah. Pastikan hanya pegawai yang terlihat."
+                                    }
+                                }
+                            }
+                            .addOnFailureListener {
+                                busy = false
+                                file.delete()
+                                validationMessage = "Pemeriksaan wajah gagal. Silakan ulangi selfie."
+                            }
+                            .addOnCompleteListener { detector.close() }
+                    } catch (_: Exception) {
+                        busy = false
+                        file.delete()
+                        detector.close()
+                        validationMessage = "Foto tidak dapat diperiksa. Silakan ulangi selfie."
+                    }
+                }
+                override fun onError(exception: ImageCaptureException) {
+                    busy = false
+                    validationMessage = "Kamera gagal mengambil foto. Coba lagi."
+                }
             })
         }, modifier = Modifier.weight(1f)) { Text(if (busy) "Menyimpan..." else "Ambil Selfie") }
         OutlinedButton(onClick = onCancel) { Text("Batal") }
