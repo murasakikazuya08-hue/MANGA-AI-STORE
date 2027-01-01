@@ -22,10 +22,10 @@ import kotlinx.coroutines.launch
 import java.text.NumberFormat
 import java.util.Locale
 
-private val PageBg = Color(0xFF090D14)
-private val CardBg = Color(0xFF111925)
-private val AccentBlue = Color(0xFF42D9FF)
-private val SubtleText = Color(0xFF91A4B8)
+private val PageBg = Color(0xFFF4F7FB)
+private val CardBg = Color(0xFFFFFFFF)
+private val AccentBlue = Color(0xFF367CF6)
+private val SubtleText = Color(0xFF778399)
 
 private fun rupiah(value: Long): String =
     NumberFormat.getCurrencyInstance(Locale("id", "ID")).format(value).replace(",00", "")
@@ -46,7 +46,7 @@ fun OrdersScreen() {
     val scope = rememberCoroutineScope()
 
     Column(Modifier.fillMaxSize().background(PageBg).padding(20.dp).verticalScroll(rememberScrollState())) {
-        Text("Pesanan", color = Color.White, fontSize = 27.sp, fontWeight = FontWeight.Bold)
+        Text("Pesanan", color = Color(0xFF172033), fontSize = 27.sp, fontWeight = FontWeight.Bold)
         Text("Kelola order dan status pengiriman", color = SubtleText)
         Spacer(Modifier.height(16.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -66,7 +66,7 @@ fun OrdersScreen() {
                     Card(colors = CardDefaults.cardColors(containerColor = CardBg), shape = RoundedCornerShape(14.dp)) {
                         Column(Modifier.fillMaxWidth().padding(14.dp)) {
                             Text(order.orderNumber, color = AccentBlue, fontWeight = FontWeight.Bold)
-                            Text(order.customerName, color = Color.White)
+                            Text(order.customerName, color = Color(0xFF172033))
                             Text("${order.marketplace} • ${rupiah(order.totalAmount)}", color = SubtleText, fontSize = 12.sp)
                             Text("Pengiriman: ${order.shippingStatus}  |  Pembayaran: ${order.paymentStatus}", color = Color(0xFF39D98A), fontSize = 11.sp)
                             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -168,7 +168,7 @@ fun FinanceScreen() {
     }
 
     Column(Modifier.fillMaxSize().background(PageBg).padding(20.dp).verticalScroll(rememberScrollState())) {
-        Text("Keuangan", color = Color.White, fontSize = 27.sp, fontWeight = FontWeight.Bold)
+        Text("Keuangan", color = Color(0xFF172033), fontSize = 27.sp, fontWeight = FontWeight.Bold)
         Text("Modal, omzet, biaya, dan laba toko", color = SubtleText)
         Spacer(Modifier.height(14.dp))
         Card(colors = CardDefaults.cardColors(containerColor = CardBg), shape = RoundedCornerShape(18.dp)) {
@@ -196,7 +196,7 @@ fun FinanceScreen() {
             Text("Tambah transaksi")
         }
         Spacer(Modifier.height(12.dp))
-        Text("Riwayat transaksi • ${entries.size}", color = Color.White, fontWeight = FontWeight.SemiBold)
+        Text("Riwayat transaksi • ${entries.size}", color = Color(0xFF172033), fontWeight = FontWeight.SemiBold)
         Spacer(Modifier.height(8.dp))
         if (entries.isEmpty()) {
             Text("Belum ada transaksi keuangan.", color = SubtleText)
@@ -212,7 +212,7 @@ fun FinanceScreen() {
                     Card(colors = CardDefaults.cardColors(containerColor = CardBg), shape = RoundedCornerShape(14.dp)) {
                         Row(Modifier.fillMaxWidth().padding(14.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                             Column(Modifier.weight(1f)) {
-                                Text(entry.category, color = Color.White, fontWeight = FontWeight.SemiBold)
+                                Text(entry.category, color = Color(0xFF172033), fontWeight = FontWeight.SemiBold)
                                 Text(entry.note.ifBlank { label }, color = SubtleText, fontSize = 11.sp)
                             }
                             Text((if (positive) "+" else "-") + rupiah(entry.amount), color = if (positive) Color(0xFF39D98A) else Color(0xFFFF6B6B), fontWeight = FontWeight.Bold)
@@ -271,7 +271,7 @@ private fun MetricCard(label: String, value: String, modifier: Modifier = Modifi
     Card(modifier = modifier, colors = CardDefaults.cardColors(containerColor = CardBg), shape = RoundedCornerShape(14.dp)) {
         Column(Modifier.padding(14.dp)) {
             Text(label, color = SubtleText, fontSize = 11.sp)
-            Text(value, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            Text(value, color = Color(0xFF172033), fontSize = 22.sp, fontWeight = FontWeight.Bold)
         }
     }
 }
