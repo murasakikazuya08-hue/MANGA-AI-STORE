@@ -4,6 +4,8 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -124,7 +126,7 @@ fun ExportScreen() {
         }
     }
 
-    Column(Modifier.fillMaxSize().background(Color(0xFF090D14)).padding(20.dp)) {
+    Column(Modifier.fillMaxSize().background(Color(0xFF090D14)).padding(20.dp).verticalScroll(rememberScrollState())) {
         Text("Laporan & Ekspor", color = Color(0xFF42D9FF), fontSize = 13.sp, fontWeight = FontWeight.Bold)
         Text("Ekspor Excel", color = Color.White, fontSize = 27.sp, fontWeight = FontWeight.Bold)
         Text("Simpan laporan toko dalam format .xlsx yang dapat dibuka di Excel atau aplikasi spreadsheet.", color = Color(0xFF91A4B8), fontSize = 13.sp)
@@ -138,7 +140,7 @@ fun ExportScreen() {
             }
         }
         Spacer(Modifier.height(16.dp))
-        LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        LazyColumn(modifier = Modifier.heightIn(max = 460.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             items(options, key = { it.key }) { option ->
                 Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF111925)), shape = RoundedCornerShape(16.dp)) {
                     Column(Modifier.fillMaxWidth().padding(15.dp)) {
