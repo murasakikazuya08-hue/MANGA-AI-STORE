@@ -47,6 +47,9 @@ interface InventoryDao {
     @Query("SELECT * FROM warehouse_locations WHERE warehouseId = :warehouseId ORDER BY rackCode COLLATE NOCASE")
     fun observeLocations(warehouseId: Long): Flow<List<WarehouseLocationEntity>>
 
+    @Query("SELECT * FROM warehouse_locations ORDER BY rackCode COLLATE NOCASE")
+    fun observeAllLocations(): Flow<List<WarehouseLocationEntity>>
+
     @Query("SELECT * FROM warehouses ORDER BY name COLLATE NOCASE")
     suspend fun getWarehouses(): List<WarehouseEntity>
 
