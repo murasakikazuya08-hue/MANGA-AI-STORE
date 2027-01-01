@@ -107,6 +107,7 @@ private fun EmployeeApp() {
                     val aes = javax.crypto.spec.SecretKeySpec(aesBytes, "AES")
                     val decrypt = Cipher.getInstance("AES/GCM/NoPadding")
                     decrypt.init(Cipher.DECRYPT_MODE, aes, GCMParameterSpec(128, iv))
+                    decrypt.updateAAD((packageCode + "|" + packageDeviceId).toByteArray(Charsets.UTF_8))
                     decrypt.doFinal(encryptedPhoto)
                 }
                 val dir = File(context.filesDir, "face_profile").apply { mkdirs() }
