@@ -11,6 +11,7 @@ data class KpiEntity(@PrimaryKey(autoGenerate=true) val id:Long=0,val employeeId
  @Query("SELECT * FROM hrd_employees ORDER BY fullName COLLATE NOCASE") fun observeEmployees():Flow<List<EmployeeEntity>>
  @Insert(onConflict=OnConflictStrategy.ABORT) suspend fun insertEmployee(employee:EmployeeEntity):Long
  @Query("SELECT * FROM hrd_attendance ORDER BY dateKey DESC,id DESC") fun observeAttendance():Flow<List<AttendanceEntity>>
+ @Query("SELECT * FROM hrd_attendance WHERE employeeId=:employeeId AND dateKey=:dateKey LIMIT 1") suspend fun findAttendance(employeeId:Long,dateKey:String):AttendanceEntity?
  @Insert(onConflict=OnConflictStrategy.REPLACE) suspend fun saveAttendance(attendance:AttendanceEntity)
  @Query("SELECT * FROM hrd_kpi ORDER BY periodKey DESC,id DESC") fun observeKpis():Flow<List<KpiEntity>>
  @Insert suspend fun insertKpi(kpi:KpiEntity)
