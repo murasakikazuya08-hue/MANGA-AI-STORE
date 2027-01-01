@@ -20,6 +20,7 @@ import id.mangaai.store.data.StockMovementEntity
 import id.mangaai.store.data.StoreDatabase
 import id.mangaai.store.data.WarehouseEntity
 import id.mangaai.store.data.WarehouseLocationEntity
+import id.mangaai.store.data.ProductRackAssignmentEntity
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -38,6 +39,8 @@ fun InventoryScreen() {
     val products by db.productDao().observeAll().collectAsState(initial = emptyList())
     val warehouses by db.inventoryDao().observeWarehouses().collectAsState(initial = emptyList())
     val movements by db.inventoryDao().observeAllMovements().collectAsState(initial = emptyList())
+    val allLocations by db.inventoryDao().observeAllLocations().collectAsState(initial = emptyList())
+    val rackAssignments by db.inventoryDao().observeRackAssignments().collectAsState(initial = emptyList())
     var activeSection by remember { mutableStateOf("Cek Stok") }
     var searchQuery by remember { mutableStateOf("") }
     var onlyLowStock by remember { mutableStateOf(false) }
@@ -56,6 +59,11 @@ fun InventoryScreen() {
     var rackCode by remember { mutableStateOf("") }
     var rackDescription by remember { mutableStateOf("") }
     var rackError by remember { mutableStateOf<String?>(null) }
+    var showAssignRackDialog by remember { mutableStateOf(false) }
+    var assignProductId by remember { mutableStateOf<Long?>(null) }
+    var assignLocationId by remember { mutableStateOf<Long?>(null) }
+    var assignQuantity by remember { mutableStateOf("0") }
+    var assignError by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
 
     Column(Modifier.fillMaxSize().background(InventoryBg).padding(20.dp).verticalScroll(rememberScrollState())) {
@@ -146,6 +154,16 @@ fun InventoryScreen() {
                         Column(Modifier.weight(1f)) {
                             Text(product.name, color = Color(0xFF172033), fontWeight = FontWeight.SemiBold)
                             Text("SKU: ${product.sku}", color = InventoryMuted, fontSize = 11.sp)
+                            rackAssignments.firstOrNull { it.productId == product.id }?.let { assignment ->
+                                Text("Lokasi: ${assignment.warehouseName} • Rak ${assignment.rackCode} (${assignment.quantity} unit)", color = InventoryBlue, fontSize = 11.sp)
+                            } ?: Text("Lokasi rak belum ditentukan", color = InventoryMuted, fontSize = 11.sp)
+                            TextButton(onClick = {
+                                assignProductId = product.id
+                                assignLocationId = rackAssignments.firstOrNull { it.productId == product.id }?.locationId ?: allLocations.firstOrNull()?.id
+                                assignQuantity = (rackAssignments.firstOrNull { it.productId == product.id }?.quantity ?: product.stock).toString()
+                                assignError = null
+                                showAssignRackDialog = true
+                            }) { Text("Atur lokasi rak", color = InventoryBlue) }
                         }
                         Column {
                             Text("${product.stock} unit", color = if (product.stock <= 5) Color(0xFFFF7777) else InventoryBlue, fontWeight = FontWeight.Bold)
@@ -261,6 +279,58 @@ fun InventoryScreen() {
                 }) { Text("Simpan") }
             },
             dismissButton = { TextButton(onClick = { showDialog = false }) { Text("Batal") } }
+        )
+    }
+
+    if (showAssignRackDialog) {
+        AlertDialog(
+            onDismissRequest = { showAssignRackDialog = false },
+            title = { Text("Tempatkan Produk di Rak") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(products.firstOrNull { it.id == assignProductId }?.name.orEmpty(), fontWeight = FontWeight.SemiBold)
+                    if (allLocations.isEmpty()) {
+                        Text("Buat gudang dan lokasi rak terlebih dahulu pada tab Gudang.", color = InventoryMuted)
+                    } else {
+                        var locationExpanded by remember { mutableStateOf(false) }
+                        ExposedDropdownMenuBox(expanded = locationExpanded, onExpandedChange = { locationExpanded = it }) {
+                            OutlinedTextField(
+                                value = allLocations.firstOrNull { it.id == assignLocationId }?.let { location ->
+                                    val warehouseName = warehouses.firstOrNull { it.id == location.warehouseId }?.name ?: "Gudang"
+                                    "$warehouseName • ${location.rackCode}"
+                                } ?: "Pilih rak",
+                                onValueChange = {}, readOnly = true, label = { Text("Gudang dan rak") },
+                                modifier = Modifier.menuAnchor().fillMaxWidth(),
+                                trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = locationExpanded) }
+                            )
+                            ExposedDropdownMenu(expanded = locationExpanded, onDismissRequest = { locationExpanded = false }) {
+                                allLocations.forEach { location ->
+                                    DropdownMenuItem(text = { Text("${warehouses.firstOrNull { it.id == location.warehouseId }?.name ?: "Gudang"} • ${location.rackCode}") },
+                                        onClick = { assignLocationId = location.id; locationExpanded = false })
+                                }
+                            }
+                        }
+                        OutlinedTextField(assignQuantity, { assignQuantity = it.filter(Char::isDigit) }, label = { Text("Jumlah unit di rak") }, singleLine = true)
+                    }
+                    assignError?.let { Text(it, color = Color.Red, fontSize = 12.sp) }
+                }
+            },
+            confirmButton = {
+                TextButton(enabled = allLocations.isNotEmpty(), onClick = {
+                    val productId = assignProductId
+                    val locationId = assignLocationId
+                    val qty = assignQuantity.toIntOrNull()
+                    if (productId == null || locationId == null || qty == null || qty < 0) { assignError = "Pilih rak dan masukkan jumlah unit yang valid." }
+                    else {
+                        scope.launch {
+                            db.inventoryDao().saveRackAssignment(ProductRackAssignmentEntity(productId = productId, locationId = locationId, quantity = qty))
+                            AuditLogger.record(context, "Lokasi Produk", productId.toString(), "UPDATE", "Lokasi rak diperbarui untuk produk " + (products.firstOrNull { it.id == productId }?.name ?: productId) + ", jumlah " + qty + " unit.")
+                            showAssignRackDialog = false
+                        }
+                    }
+                }) { Text("Simpan") }
+            },
+            dismissButton = { TextButton(onClick = { showAssignRackDialog = false }) { Text("Batal") } }
         )
     }
 
