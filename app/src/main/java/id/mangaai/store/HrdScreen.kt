@@ -265,8 +265,10 @@ private val HMUTED=Color(0xFF778399)
          .putString("employee_${selected!!.id}_device_id",parts[3])
          .putString("employee_${selected.id}_public_key",parts[4])
          .apply()
-        AuditLogger.record(ctx,"HRD Daftar Wajah",selected.id.toString(),"PAIR_DEVICE","Memasangkan perangkat Employee secara offline")
-        info="Perangkat Employee berhasil dipasangkan. Kunci publik tersimpan di perangkat Admin."
+        scope.launch{
+         AuditLogger.record(ctx,"HRD Daftar Wajah",selected.id.toString(),"PAIR_DEVICE","Memasangkan perangkat Employee secara offline")
+         info="Perangkat Employee berhasil dipasangkan. Kunci publik tersimpan di perangkat Admin."
+        }
        }catch(e:Exception){info="QR gagal diproses: "+(e.message?: "format tidak valid")}
       }
      )
