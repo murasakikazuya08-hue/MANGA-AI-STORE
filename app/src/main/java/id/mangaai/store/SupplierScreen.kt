@@ -29,10 +29,10 @@ import java.util.Calendar
 import java.io.File
 import java.io.FileOutputStream
 
-private val SupplierBg = Color(0xFF090D14)
-private val SupplierCard = Color(0xFF111925)
-private val SupplierCyan = Color(0xFF42D9FF)
-private val SupplierMuted = Color(0xFF91A4B8)
+private val SupplierBg = Color(0xFFF4F7FB)
+private val SupplierCard = Color(0xFFFFFFFF)
+private val SupplierCyan = Color(0xFF367CF6)
+private val SupplierMuted = Color(0xFF778399)
 
 @Composable
 fun SupplierScreen() {
@@ -48,35 +48,35 @@ fun SupplierScreen() {
 
     Column(Modifier.fillMaxSize().background(SupplierBg).padding(18.dp).verticalScroll(rememberScrollState())) {
         Text("PEMASOK & PEMBELIAN", color = SupplierCyan, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-        Text("Supplier", color = Color.White, fontSize = 27.sp, fontWeight = FontWeight.Bold)
+        Text("Supplier", color = Color(0xFF172033), fontSize = 27.sp, fontWeight = FontWeight.Bold)
         Text("Data pemasok dan pembelian stok terhubung ke inventori serta keuangan.", color = SupplierMuted, fontSize = 12.sp)
         Spacer(Modifier.height(14.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(onClick = { addSupplier = true }, colors = ButtonDefaults.buttonColors(containerColor = SupplierCyan, contentColor = SupplierBg), modifier = Modifier.weight(1f)) { Text("Tambah Supplier") }
-            Button(onClick = { error = null; addPurchase = true }, enabled = suppliers.isNotEmpty() && products.isNotEmpty(), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF26394A)), modifier = Modifier.weight(1f)) { Text("Catat Pembelian", color = Color.White) }
+            Button(onClick = { error = null; addPurchase = true }, enabled = suppliers.isNotEmpty() && products.isNotEmpty(), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF26394A)), modifier = Modifier.weight(1f)) { Text("Catat Pembelian", color = Color(0xFF172033)) }
         }
         Spacer(Modifier.height(14.dp))
-        Text("Daftar pemasok • ${suppliers.size}", color = Color.White, fontWeight = FontWeight.SemiBold)
+        Text("Daftar pemasok • ${suppliers.size}", color = Color(0xFF172033), fontWeight = FontWeight.SemiBold)
         Spacer(Modifier.height(7.dp))
         if (suppliers.isEmpty()) Text("Belum ada supplier. Tambahkan pemasok terlebih dahulu.", color = SupplierMuted, fontSize = 12.sp)
         else suppliers.forEach { supplier ->
             Card(Modifier.fillMaxWidth().padding(bottom = 7.dp), colors = CardDefaults.cardColors(containerColor = SupplierCard), shape = RoundedCornerShape(13.dp)) {
                 Column(Modifier.padding(12.dp)) {
-                    Text(supplier.name, color = Color.White, fontWeight = FontWeight.SemiBold)
+                    Text(supplier.name, color = Color(0xFF172033), fontWeight = FontWeight.SemiBold)
                     Text(listOf(supplier.contactPerson, supplier.phone).filter { it.isNotBlank() }.joinToString(" • ").ifBlank { "Kontak belum diisi" }, color = SupplierMuted, fontSize = 11.sp)
                     if (supplier.address.isNotBlank()) Text(supplier.address, color = SupplierMuted, fontSize = 11.sp)
                 }
             }
         }
         Spacer(Modifier.height(12.dp))
-        Text("Riwayat pembelian • ${purchases.size}", color = Color.White, fontWeight = FontWeight.SemiBold)
+        Text("Riwayat pembelian • ${purchases.size}", color = Color(0xFF172033), fontWeight = FontWeight.SemiBold)
         Spacer(Modifier.height(7.dp))
         if (purchases.isEmpty()) Text("Belum ada transaksi pembelian stok.", color = SupplierMuted, fontSize = 12.sp)
         else LazyColumn(modifier = Modifier.heightIn(max = 460.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items(purchases, key = { it.id }) { purchase ->
                 Card(colors = CardDefaults.cardColors(containerColor = SupplierCard), shape = RoundedCornerShape(13.dp)) {
                     Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        Text(purchase.productName, color = Color.White, fontWeight = FontWeight.SemiBold)
+                        Text(purchase.productName, color = Color(0xFF172033), fontWeight = FontWeight.SemiBold)
                         Text("Supplier: ${purchase.supplierName} • ${purchase.quantity} unit", color = SupplierMuted, fontSize = 11.sp)
                         Text("${supplierRupiah(purchase.unitCost)} / unit", color = SupplierMuted, fontSize = 11.sp)
                         Text("Total ${supplierRupiah(purchase.totalCost)}", color = SupplierCyan, fontWeight = FontWeight.Bold)
@@ -216,7 +216,7 @@ fun PurchasingScreen() {
     }
     Column(Modifier.fillMaxSize().background(SupplierBg).padding(18.dp).verticalScroll(rememberScrollState())) {
         Text("PURCHASING", color = SupplierCyan, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-        Text("Pembelian & Biaya", color = Color.White, fontSize = 27.sp, fontWeight = FontWeight.Bold)
+        Text("Pembelian & Biaya", color = Color(0xFF172033), fontSize = 27.sp, fontWeight = FontWeight.Bold)
         Text("Pisahkan HPP produk, OPEX packing, dan biaya operasional harian.", color = SupplierMuted, fontSize = 12.sp)
         Spacer(Modifier.height(14.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -242,12 +242,12 @@ fun PurchasingScreen() {
         if (suppliers.isEmpty() || products.isEmpty()) Text("Untuk Pembelian HPP SKU, tambahkan supplier dan produk beserta SKU terlebih dahulu.", color = SupplierMuted, fontSize = 11.sp)
         Spacer(Modifier.height(12.dp))
         LazyColumn(modifier = Modifier.heightIn(max = 460.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            item { Text("Riwayat pembelian HPP SKU • ${purchases.size}", color = Color.White, fontWeight = FontWeight.SemiBold) }
+            item { Text("Riwayat pembelian HPP SKU • ${purchases.size}", color = Color(0xFF172033), fontWeight = FontWeight.SemiBold) }
             if (purchases.isEmpty()) item { Text("Belum ada pembelian HPP SKU.", color = SupplierMuted, fontSize = 12.sp) }
             items(purchases, key = { "purchase-${it.id}" }) { purchase ->
                 Card(colors = CardDefaults.cardColors(containerColor = SupplierCard), shape = RoundedCornerShape(13.dp)) {
                     Column(Modifier.fillMaxWidth().padding(13.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        Text(purchase.productName, color = Color.White, fontWeight = FontWeight.SemiBold)
+                        Text(purchase.productName, color = Color(0xFF172033), fontWeight = FontWeight.SemiBold)
                         Text("Supplier: ${purchase.supplierName} • ${purchase.quantity} unit", color = SupplierMuted, fontSize = 11.sp)
                         Text("HPP/unit: ${supplierRupiah(purchase.unitCost)}", color = SupplierMuted, fontSize = 11.sp)
                         Text("Total pembelian: ${supplierRupiah(purchase.totalCost)}", color = SupplierCyan, fontWeight = FontWeight.Bold)
@@ -257,13 +257,13 @@ fun PurchasingScreen() {
                     }
                 }
             }
-            item { Spacer(Modifier.height(6.dp)); Text("Riwayat OPEX Packing & Operasional Harian • ${otherCosts.size}", color = Color.White, fontWeight = FontWeight.SemiBold) }
+            item { Spacer(Modifier.height(6.dp)); Text("Riwayat OPEX Packing & Operasional Harian • ${otherCosts.size}", color = Color(0xFF172033), fontWeight = FontWeight.SemiBold) }
             if (otherCosts.isEmpty()) item { Text("Belum ada biaya tambahan yang dicatat.", color = SupplierMuted, fontSize = 12.sp) }
             items(otherCosts, key = { "cost-${it.id}" }) { entry ->
                 Card(colors = CardDefaults.cardColors(containerColor = SupplierCard), shape = RoundedCornerShape(13.dp)) {
                     Row(Modifier.fillMaxWidth().padding(13.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                            Text(entry.category, color = Color.White, fontWeight = FontWeight.SemiBold)
+                            Text(entry.category, color = Color(0xFF172033), fontWeight = FontWeight.SemiBold)
                             if (entry.note.isNotBlank()) Text(entry.note, color = SupplierMuted, fontSize = 11.sp)
                             if (entry.receiptPhotoUri.isNotBlank()) AsyncImage(model = entry.receiptPhotoUri, contentDescription = "Galeri nota biaya", modifier = Modifier.fillMaxWidth().height(160.dp))
                             Text(SimpleDateFormat("dd MMM yyyy, HH:mm", Locale("id", "ID")).format(Date(entry.createdAtUtc)), color = SupplierMuted, fontSize = 10.sp)
