@@ -36,6 +36,7 @@ private val HMUTED=Color(0xFF778399)
  val employees by db.hrdDao().observeEmployees().collectAsState(initial=emptyList())
  val attendance by db.hrdDao().observeAttendance().collectAsState(initial=emptyList())
  val kpis by db.hrdDao().observeKpis().collectAsState(initial=emptyList())
+ val faceProfiles by db.faceProfileDao().observeAll().collectAsState(initial=emptyList())
  var tab by remember{mutableStateOf("Data Pegawai")}
  var code by remember{mutableStateOf("")}
  var name by remember{mutableStateOf("")}
@@ -53,6 +54,8 @@ private val HMUTED=Color(0xFF778399)
  var workStart by remember{mutableStateOf(attendancePrefs.getString("work_start","09:00")?:"09:00")}
  var workEnd by remember{mutableStateOf(attendancePrefs.getString("work_end","17:00")?:"17:00")}
  var showSelfieCamera by remember{mutableStateOf(false)}
+ var faceEmployeeId by remember{mutableStateOf("")}
+ var showFaceCamera by remember{mutableStateOf(false)}
  val today=SimpleDateFormat("EEEE, dd MMMM yyyy",Locale.getDefault()).format(Date())
  val todayKey=SimpleDateFormat("yyyy-MM-dd",Locale.getDefault()).format(Date())
 
@@ -61,7 +64,7 @@ private val HMUTED=Color(0xFF778399)
   Text("HRD & Kepegawaian",color=Color(0xFF172033),fontSize=26.sp,fontWeight=FontWeight.Bold)
   Text("Kelola pegawai, kehadiran, dan performa tim.",color=HMUTED,fontSize=12.sp)
   Spacer(Modifier.height(12.dp))
-  Row(horizontalArrangement=Arrangement.spacedBy(4.dp)){listOf("Data Pegawai","Absensi","Rekap","KPI").forEach{t->FilterChip(selected=tab==t,onClick={tab=t;info="";showSelfieCamera=false},label={Text(t,fontSize=10.sp)})}}
+  Row(horizontalArrangement=Arrangement.spacedBy(4.dp)){listOf("Data Pegawai","Absensi","Daftar Wajah","Rekap","KPI").forEach{t->FilterChip(selected=tab==t,onClick={tab=t;info="";showSelfieCamera=false},label={Text(t,fontSize=10.sp)})}}
   Spacer(Modifier.height(10.dp))
   when(tab){
    "Data Pegawai"->{
@@ -175,6 +178,68 @@ private val HMUTED=Color(0xFF778399)
       }
      }
     }
+   }
+   "Daftar Wajah"->{
+    Text("REGISTRASI WAJAH PEGAWAI",color=HCYAN,fontSize=11.sp,fontWeight=FontWeight.Bold)
+    Text("Daftarkan satu foto wajah yang jelas untuk setiap pegawai. Menu ini hanya tersedia di APK Admin.",color=HMUTED,fontSize=12.sp)
+    Text("Pastikan pegawai sudah memberikan persetujuan sebelum foto wajah didaftarkan.",color=Color(0xFFB7791F),fontSize=12.sp)
+    var faceEmployeeExpanded by remember{mutableStateOf(false)}
+    ExposedDropdownMenuBox(expanded=faceEmployeeExpanded,onExpandedChange={faceEmployeeExpanded=it}) {
+     OutlinedTextField(
+      value=employees.firstOrNull{it.id==faceEmployeeId.toLongOrNull()}?.let{"${it.fullName} • ${it.employeeCode}"}?:"Pilih pegawai",
+      onValueChange={},readOnly=true,label={Text("Pegawai untuk registrasi wajah")},modifier=Modifier.menuAnchor().fillMaxWidth(),
+      trailingIcon={ExposedDropdownMenuDefaults.TrailingIcon(expanded=faceEmployeeExpanded)}
+     )
+     ExposedDropdownMenu(expanded=faceEmployeeExpanded,onDismissRequest={faceEmployeeExpanded=false}) {
+      employees.filter{it.isActive}.forEach{employee->
+       DropdownMenuItem(text={Text(employee.fullName+" • "+employee.employeeCode)},onClick={faceEmployeeId=employee.id.toString();faceEmployeeExpanded=false;showFaceCamera=false;info=""})
+      }
+     }
+    }
+    Button(enabled=faceEmployeeId.toLongOrNull()!=null&&!showFaceCamera,modifier=Modifier.fillMaxWidth(),onClick={showFaceCamera=true;info=""}){Text(if(faceProfiles.any{it.employeeId==faceEmployeeId.toLongOrNull()})"Ambil Ulang Foto Wajah" else "Daftarkan Wajah dengan Kamera Depan")}
+    if(showFaceCamera){
+     AttendanceSelfieCamera(
+      instruction="Posisikan satu wajah menghadap kamera, dengan pencahayaan cukup dan tanpa penutup wajah.",
+      actionLabel="Ambil Foto Registrasi Wajah",
+      onCaptured={photoPath->
+       val selectedId=faceEmployeeId.toLongOrNull()
+       if(selectedId!=null)scope.launch{
+        try{
+         val folder=File(ctx.filesDir,"face_registry").apply{mkdirs()}
+         val destination=File(folder,"face_employee_${selectedId}.jpg")
+         File(photoPath).copyTo(destination,overwrite=true)
+         File(photoPath).delete()
+         val old= db.faceProfileDao().findByEmployee(selectedId)
+         if(old!=null&&old.photoPath!=destination.absolutePath)File(old.photoPath).delete()
+         db.faceProfileDao().save(FaceProfileEntity(employeeId=selectedId,photoPath=destination.absolutePath))
+         AuditLogger.record(ctx,"HRD Daftar Wajah",selectedId.toString(),"ENROLL","Mendaftarkan atau memperbarui foto referensi wajah")
+         info="Foto referensi wajah tersimpan di perangkat Admin."
+        }catch(e:Exception){File(photoPath).delete();info="Gagal menyimpan foto wajah: "+(e.message?:"coba lagi")}
+        showFaceCamera=false
+       }
+      },
+      onCancel={showFaceCamera=false}
+     )
+    }
+    HInfo(info)
+    Text("Wajah terdaftar",color=Color(0xFF172033),fontWeight=FontWeight.SemiBold,fontSize=16.sp)
+    HList{
+     items(employees.filter{e->faceProfiles.any{it.employeeId==e.id}},key={it.id}){employee->
+      val profile=faceProfiles.firstOrNull{it.employeeId==employee.id}
+      if(profile!=null)Card(colors=CardDefaults.cardColors(containerColor=HCARD),shape=RoundedCornerShape(13.dp),modifier=Modifier.fillMaxWidth()){
+       Column(Modifier.padding(12.dp),verticalArrangement=Arrangement.spacedBy(6.dp)){
+        Text(employee.fullName+" • "+employee.employeeCode,color=Color(0xFF172033),fontWeight=FontWeight.SemiBold)
+        Text(employee.position,color=HMUTED,fontSize=12.sp)
+        AsyncImage(model=File(profile.photoPath),contentDescription="Foto referensi wajah "+employee.fullName,modifier=Modifier.fillMaxWidth().height(170.dp))
+        Text("Foto referensi tersimpan di perangkat Admin",color=Color(0xFF168A58),fontSize=11.sp)
+        OutlinedButton(onClick={faceEmployeeId=employee.id.toString();showFaceCamera=true;info=""},modifier=Modifier.fillMaxWidth()){Text("Perbarui Foto Wajah")}
+        OutlinedButton(onClick={scope.launch{db.faceProfileDao().deleteByEmployee(employee.id);File(profile.photoPath).delete();AuditLogger.record(ctx,"HRD Daftar Wajah",employee.id.toString(),"DELETE","Menghapus foto referensi wajah");info="Data wajah dihapus."}},modifier=Modifier.fillMaxWidth()){Text("Hapus Data Wajah")}
+       }
+      }
+     }
+    }
+    if(faceProfiles.isEmpty())Text("Belum ada wajah yang didaftarkan.",color=HMUTED,fontSize=12.sp)
+    Text("Catatan: tahap ini menyimpan foto referensi di APK Admin. Pencocokan identitas otomatis dan pemeriksaan keaslian/liveness belum aktif.",color=HMUTED,fontSize=11.sp)
    }
    "Rekap"->{
     HField(period,{period=it},"Periode YYYY-MM")
