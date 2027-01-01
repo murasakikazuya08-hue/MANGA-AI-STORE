@@ -32,7 +32,12 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import java.io.File
 
 @Composable
-fun AttendanceSelfieCamera(onCaptured: (String) -> Unit, onCancel: () -> Unit) {
+fun AttendanceSelfieCamera(
+    onCaptured: (String) -> Unit,
+    onCancel: () -> Unit,
+    instruction: String = "Gunakan kamera depan. Pastikan wajah terlihat jelas sebelum mengambil foto.",
+    actionLabel: String = "Ambil Foto & Catat Kehadiran"
+) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     var granted by remember {
@@ -73,7 +78,7 @@ fun AttendanceSelfieCamera(onCaptured: (String) -> Unit, onCancel: () -> Unit) {
             previewView
         }
     )
-    Text("Gunakan kamera depan. Pastikan wajah terlihat jelas sebelum mengambil foto.")
+    Text(instruction)
     Button(
         enabled = capture != null && !busy,
         modifier = Modifier.fillMaxWidth(),
@@ -93,6 +98,6 @@ fun AttendanceSelfieCamera(onCaptured: (String) -> Unit, onCancel: () -> Unit) {
                 }
             })
         }
-    ) { Text(if (busy) "Menyimpan foto..." else "Ambil Foto & Catat Kehadiran") }
+    ) { Text(if (busy) "Menyimpan foto..." else actionLabel) }
     OutlinedButton(onClick = onCancel, modifier = Modifier.fillMaxWidth()) { Text("Batal") }
 }
