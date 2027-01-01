@@ -189,6 +189,11 @@ private fun supplierRupiah(value: Long): String = NumberFormat.getCurrencyInstan
 fun PurchasingScreen() {
     val context = LocalContext.current
     val db = remember { StoreDatabase.getInstance(context) }
+    var showPoChecklist by remember { mutableStateOf(false) }
+    if (showPoChecklist) {
+        PurchaseOrderChecklistScreen(onBack = { showPoChecklist = false })
+        return
+    }
     val purchases by db.supplierDao().observePurchases().collectAsState(initial = emptyList())
     val suppliers by db.supplierDao().observeSuppliers().collectAsState(initial = emptyList())
     val products by db.inventoryDao().observeProducts().collectAsState(initial = emptyList())
@@ -219,6 +224,10 @@ fun PurchasingScreen() {
         Text("Pembelian & Biaya", color = Color(0xFF172033), fontSize = 27.sp, fontWeight = FontWeight.Bold)
         Text("Pisahkan HPP produk, OPEX packing, dan biaya operasional harian.", color = SupplierMuted, fontSize = 12.sp)
         Spacer(Modifier.height(14.dp))
+        OutlinedButton(onClick = { showPoChecklist = true }, modifier = Modifier.fillMaxWidth()) {
+            Text("PO Checklist • Pantau Purchase Order")
+        }
+        Spacer(Modifier.height(8.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Card(Modifier.weight(1f), colors = CardDefaults.cardColors(containerColor = SupplierCard), shape = RoundedCornerShape(14.dp)) {
                 Column(Modifier.padding(13.dp)) { Text("Pembelian HPP SKU", color = SupplierMuted, fontSize = 11.sp); Text(supplierRupiah(totalCost), color = SupplierCyan, fontWeight = FontWeight.Bold, fontSize = 16.sp) }
