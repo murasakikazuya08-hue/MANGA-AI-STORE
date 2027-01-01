@@ -69,6 +69,23 @@ interface InventoryDao {
     @Query("SELECT warehouseId FROM warehouse_locations WHERE id = :locationId LIMIT 1")
     suspend fun getWarehouseIdForLocation(locationId: Long): Long?
 
+    @Query("SELECT capacity FROM warehouse_locations WHERE id = :locationId LIMIT 1")
+    suspend fun getLocationCapacity(locationId: Long): Int?
+
+    @Query("SELECT COALESCE(SUM(quantity), 0) FROM product_rack_assignments WHERE locationId = :locationId")
+    suspend fun getLocationAllocatedUnits(locationId: Long): Int
+
+    @Transaction
+    suspend fun saveRackAssignmentWithinCapacity(assignment: ProductRackAssignmentEntity): Boolean {
+        require(assignment.quantity >= 0) { "Jumlah unit tidak boleh negatif." }
+        val capacity = getLocationCapacity(assignment.locationId) ?: return false
+        val existing = findRackAssignment(assignment.productId, assignment.locationId)
+        val allocated = getLocationAllocatedUnits(assignment.locationId) - (existing?.quantity ?: 0)
+        if (capacity > 0 && allocated + assignment.quantity > capacity) return false
+        saveRackAssignment(assignment.copy(updatedAtUtc = System.currentTimeMillis()))
+        return true
+    }
+
     @Query("SELECT * FROM warehouse_locations WHERE warehouseId = :warehouseId ORDER BY rackCode COLLATE NOCASE")
     fun observeLocations(warehouseId: Long): Flow<List<WarehouseLocationEntity>>
 
@@ -139,6 +156,8 @@ interface InventoryDao {
         val warehouseId = getWarehouseIdForLocation(locationId) ?: return false
         if (movement.warehouseId != null && movement.warehouseId != warehouseId) return false
         val current = findRackAssignment(movement.productId, locationId)
+        val capacity = getLocationCapacity(locationId) ?: return false
+        val allocated = getLocationAllocatedUnits(locationId)
         val nextRackQuantity = when (movement.movementType) {
             "IN" -> (current?.quantity ?: 0) + movement.quantity
             "OUT" -> {
@@ -147,6 +166,7 @@ interface InventoryDao {
             }
             else -> throw IllegalArgumentException("Jenis pergerakan stok tidak valid.")
         }
+        if (capacity > 0 && movement.movementType == "IN" && allocated + movement.quantity > capacity) return false
         val delta = if (movement.movementType == "IN") movement.quantity else -movement.quantity
         if (applyStockDelta(movement.productId, delta) == 0) return false
         if (current == null) {
@@ -167,6 +187,9 @@ interface InventoryDao {
         val source = findRackAssignment(productId, fromLocationId) ?: return false
         if (source.quantity < quantity) return false
         val destination = findRackAssignment(productId, toLocationId)
+        val destinationCapacity = getLocationCapacity(toLocationId) ?: return false
+        val destinationAllocated = getLocationAllocatedUnits(toLocationId)
+        if (destinationCapacity > 0 && destinationAllocated + quantity > destinationCapacity) return false
         updateRackQuantity(source.id, source.quantity - quantity, System.currentTimeMillis())
         if (destination == null) {
             saveRackAssignment(ProductRackAssignmentEntity(productId = productId, locationId = toLocationId, quantity = quantity))
