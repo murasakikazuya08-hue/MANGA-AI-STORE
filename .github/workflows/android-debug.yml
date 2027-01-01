@@ -31,10 +31,12 @@ jobs:
           unzip -q /tmp/mobilefacenet/model.zip -d /tmp/mobilefacenet/unpacked
           echo "Files in model archive:"
           find /tmp/mobilefacenet/unpacked -maxdepth 4 -type f -printf '%p (%s bytes)\\n'
-          MODEL_FILE="$(find /tmp/mobilefacenet/unpacked -type f -iname '*.tflite' -print -quit)"
+          MODEL_FILE="$(find /tmp/mobilefacenet/unpacked -type f -name 'face_recognizer.tflite' -print -quit)"
           test -n "$MODEL_FILE"
           cp "$MODEL_FILE" employee/src/main/assets/mobilefacenet.tflite
           test -s employee/src/main/assets/mobilefacenet.tflite
+          echo "Selected face recognizer: $MODEL_FILE"
+          cat /tmp/mobilefacenet/unpacked/mobile_facenet-tflite-float/metadata.json
 
       - name: Build Admin debug APK
         run: gradle :app:assembleDebug
