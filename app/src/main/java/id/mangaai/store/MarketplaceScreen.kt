@@ -1,6 +1,8 @@
 package id.mangaai.store
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -47,7 +49,7 @@ fun MarketplaceScreen() {
     var showAdd by remember { mutableStateOf(false) }
     val counts = listingStatuses.associate { it.first to listings.count { row -> row.status == it.first } }
 
-    Column(Modifier.fillMaxSize().background(MarketBg).padding(18.dp)) {
+    Column(Modifier.fillMaxSize().background(MarketBg).padding(18.dp).verticalScroll(rememberScrollState())) {
         Text("MARKETPLACE TRACKER", color = MarketCyan, fontSize = 12.sp, fontWeight = FontWeight.Bold)
         Text("Status Upload Produk", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Bold)
         Text("Pantau proses listing Shopee dan TikTok Shop.", color = MarketMuted, fontSize = 12.sp)
@@ -70,7 +72,7 @@ fun MarketplaceScreen() {
                 }
             }
         } else {
-            LazyColumn(verticalArrangement = Arrangement.spacedBy(9.dp)) {
+            LazyColumn(modifier = Modifier.heightIn(max = 460.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
                 items(listings, key = { it.id }) { item ->
                     Card(colors = CardDefaults.cardColors(containerColor = MarketCard), shape = RoundedCornerShape(15.dp)) {
                         Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
