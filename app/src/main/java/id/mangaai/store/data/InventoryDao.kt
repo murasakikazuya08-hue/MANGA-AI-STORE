@@ -47,6 +47,15 @@ interface InventoryDao {
     @Query("DELETE FROM product_rack_assignments WHERE id = :assignmentId")
     suspend fun deleteRackAssignment(assignmentId: Long): Int
 
+    @Query("SELECT * FROM product_rack_assignments WHERE productId = :productId AND locationId = :locationId LIMIT 1")
+    suspend fun findRackAssignment(productId: Long, locationId: Long): ProductRackAssignmentEntity?
+
+    @Query("UPDATE product_rack_assignments SET quantity = :quantity, updatedAtUtc = :updatedAtUtc WHERE id = :assignmentId")
+    suspend fun updateRackQuantity(assignmentId: Long, quantity: Int, updatedAtUtc: Long): Int
+
+    @Query("SELECT warehouseId FROM warehouse_locations WHERE id = :locationId LIMIT 1")
+    suspend fun getWarehouseIdForLocation(locationId: Long): Long?
+
     @Query("SELECT * FROM warehouse_locations WHERE warehouseId = :warehouseId ORDER BY rackCode COLLATE NOCASE")
     fun observeLocations(warehouseId: Long): Flow<List<WarehouseLocationEntity>>
 
@@ -82,6 +91,32 @@ interface InventoryDao {
 
     @Query("UPDATE products SET stock = stock + :delta WHERE id = :productId AND stock + :delta >= 0")
     suspend fun applyStockDelta(productId: Long, delta: Int): Int
+
+
+    @Transaction
+    suspend fun recordMovementAtRack(movement: StockMovementEntity, locationId: Long): Boolean {
+        require(movement.quantity > 0) { "Jumlah stok harus lebih dari nol." }
+        val warehouseId = getWarehouseIdForLocation(locationId) ?: return false
+        if (movement.warehouseId != null && movement.warehouseId != warehouseId) return false
+        val current = findRackAssignment(movement.productId, locationId)
+        val nextRackQuantity = when (movement.movementType) {
+            "IN" -> (current?.quantity ?: 0) + movement.quantity
+            "OUT" -> {
+                if (current == null || current.quantity < movement.quantity) return false
+                current.quantity - movement.quantity
+            }
+            else -> throw IllegalArgumentException("Jenis pergerakan stok tidak valid.")
+        }
+        val delta = if (movement.movementType == "IN") movement.quantity else -movement.quantity
+        if (applyStockDelta(movement.productId, delta) == 0) return false
+        if (current == null) {
+            saveRackAssignment(ProductRackAssignmentEntity(productId = movement.productId, locationId = locationId, quantity = nextRackQuantity))
+        } else {
+            updateRackQuantity(current.id, nextRackQuantity, System.currentTimeMillis())
+        }
+        insertMovement(movement.copy(warehouseId = warehouseId, note = listOf(movement.note, "Rak: $locationId").filter { it.isNotBlank() }.joinToString(" • ")))
+        return true
+    }
 
     @Transaction
     suspend fun recordMovement(movement: StockMovementEntity): Boolean {
