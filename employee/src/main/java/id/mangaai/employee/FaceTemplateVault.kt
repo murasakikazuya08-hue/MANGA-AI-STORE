@@ -6,6 +6,8 @@ import android.security.keystore.KeyProperties
 import java.io.File
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 import java.security.KeyStore
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
@@ -21,28 +23,35 @@ internal object FaceTemplateVault {
     fun save(context: Context, employeeCode: String, embedding: FloatArray) {
         require(employeeCode.isNotBlank())
         require(embedding.size == 128)
-        val key = getOrCreateKey()
+        require(embedding.all { it.isFinite() }) { "Template wajah berisi nilai tidak valid." }
+        val norm = kotlin.math.sqrt(embedding.sumOf { (it * it).toDouble() }).toFloat()
+        require(norm in 0.98f..1.02f) { "Template wajah belum ternormalisasi." }
         val plain = ByteBuffer.allocate(128 * 4).order(ByteOrder.LITTLE_ENDIAN).apply {
             embedding.forEach { putFloat(it) }
         }.array()
-        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-        cipher.init(Cipher.ENCRYPT_MODE, key)
-        cipher.updateAAD(aad(employeeCode))
-        val encrypted = cipher.doFinal(plain)
-        val output = ByteBuffer.allocate(MAGIC.toByteArray(Charsets.US_ASCII).size + 1 + cipher.iv.size + encrypted.size)
-        output.put(MAGIC.toByteArray(Charsets.US_ASCII))
-        output.put(cipher.iv.size.toByte())
-        output.put(cipher.iv)
-        output.put(encrypted)
-        val directory = File(context.filesDir, "face_profile").apply { mkdirs() }
-        val target = File(directory, FILE_NAME)
-        val temporary = File(directory, "$FILE_NAME.tmp")
-        temporary.writeBytes(output.array())
-        if (!temporary.renameTo(target)) {
-            temporary.delete()
-            error("Template wajah tidak dapat disimpan secara aman.")
+        try {
+            val key = getOrCreateKey()
+            val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+            cipher.init(Cipher.ENCRYPT_MODE, key)
+            cipher.updateAAD(aad(employeeCode))
+            val encrypted = cipher.doFinal(plain)
+            val output = ByteBuffer.allocate(MAGIC.toByteArray(Charsets.US_ASCII).size + 1 + cipher.iv.size + encrypted.size)
+            output.put(MAGIC.toByteArray(Charsets.US_ASCII))
+            output.put(cipher.iv.size.toByte())
+            output.put(cipher.iv)
+            output.put(encrypted)
+            val directory = File(context.filesDir, "face_profile").apply { mkdirs() }
+            val target = File(directory, FILE_NAME)
+            val temporary = File(directory, "$FILE_NAME.tmp")
+            temporary.writeBytes(output.array())
+            try {
+                Files.move(temporary.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
+            } catch (_: Exception) {
+                Files.move(temporary.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING)
+            }
+        } finally {
+            plain.fill(0)
         }
-        plain.fill(0)
     }
 
     fun load(context: Context, employeeCode: String): FloatArray? {
@@ -65,6 +74,9 @@ internal object FaceTemplateVault {
         val buffer = ByteBuffer.wrap(plain).order(ByteOrder.LITTLE_ENDIAN)
         val result = FloatArray(128) { buffer.float }
         plain.fill(0)
+        require(result.all { it.isFinite() }) { "Template wajah berisi nilai tidak valid." }
+        val norm = kotlin.math.sqrt(result.sumOf { (it * it).toDouble() }).toFloat()
+        require(norm in 0.98f..1.02f) { "Normalisasi template wajah tidak valid." }
         return result
     }
 
