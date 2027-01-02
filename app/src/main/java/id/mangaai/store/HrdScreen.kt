@@ -81,25 +81,31 @@ private val HMUTED=Color(0xFF778399)
      val publicEncoded=paired.getString("employee_${id}_public_key",null)?:error("Kunci publik tidak ditemukan.")
      val publicKey=KeyFactory.getInstance("RSA").generatePublic(X509EncodedKeySpec(Base64.decode(publicEncoded,Base64.DEFAULT)))
      val photo=File(profile.photoPath).readBytes()
-     val aes=KeyGenerator.getInstance("AES").apply{init(256)}.generateKey()
-     val employee=employees.firstOrNull{it.id==id}?:error("Data pegawai tidak ditemukan.")
-     val cipher=Cipher.getInstance("AES/GCM/NoPadding")
-     cipher.init(Cipher.ENCRYPT_MODE,aes)
-     cipher.updateAAD((employee.employeeCode+"|"+deviceId).toByteArray(Charsets.UTF_8))
-     val encryptedPhoto=cipher.doFinal(photo)
-     val wrap=Cipher.getInstance("RSA/ECB/OAEPWithSHA-256AndMGF1Padding")
-     wrap.init(Cipher.ENCRYPT_MODE,publicKey,OAEPParameterSpec("SHA-256","MGF1",MGF1ParameterSpec.SHA1,PSource.PSpecified.DEFAULT))
-     val wrappedKey=wrap.doFinal(aes.encoded)
-     ctx.contentResolver.openOutputStream(uri)?.use{stream->
-      DataOutputStream(stream).use{out->
-       out.writeUTF("MANGA_AI_FACE_PACKAGE_1")
-       out.writeUTF(employee.employeeCode)
-       out.writeUTF(deviceId)
-       out.writeInt(wrappedKey.size);out.write(wrappedKey)
-       out.writeInt(cipher.iv.size);out.write(cipher.iv)
-       out.writeInt(encryptedPhoto.size);out.write(encryptedPhoto)
-      }
-     }?:error("File tujuan tidak dapat dibuka.")
+     require(photo.size in 1..8_000_000){"Foto referensi terlalu besar atau kosong. Ambil ulang foto wajah."}
+     try {
+      val aes=KeyGenerator.getInstance("AES").apply{init(256)}.generateKey()
+      val employee=employees.firstOrNull{it.id==id}?:error("Data pegawai tidak ditemukan.")
+      val cipher=Cipher.getInstance("AES/GCM/NoPadding")
+      cipher.init(Cipher.ENCRYPT_MODE,aes)
+      cipher.updateAAD((employee.employeeCode+"|"+deviceId).toByteArray(Charsets.UTF_8))
+      val encryptedPhoto=cipher.doFinal(photo)
+      val aesBytes=aes.encoded
+      val wrappedKey=try {
+       val wrap=Cipher.getInstance("RSA/ECB/OAEPWithSHA-256AndMGF1Padding")
+       wrap.init(Cipher.ENCRYPT_MODE,publicKey,OAEPParameterSpec("SHA-256","MGF1",MGF1ParameterSpec.SHA1,PSource.PSpecified.DEFAULT))
+       wrap.doFinal(aesBytes)
+      } finally { aesBytes?.fill(0) }
+      ctx.contentResolver.openOutputStream(uri)?.use{stream->
+       DataOutputStream(stream).use{out->
+        out.writeUTF("MANGA_AI_FACE_PACKAGE_1")
+        out.writeUTF(employee.employeeCode)
+        out.writeUTF(deviceId)
+        out.writeInt(wrappedKey.size);out.write(wrappedKey)
+        out.writeInt(cipher.iv.size);out.write(cipher.iv)
+        out.writeInt(encryptedPhoto.size);out.write(encryptedPhoto)
+       }
+      }?:error("File tujuan tidak dapat dibuka.")
+     } finally { photo.fill(0) }
      AuditLogger.record(ctx,"HRD Daftar Wajah",id.toString(),"EXPORT_ENCRYPTED","Mengekspor paket wajah terenkripsi untuk perangkat Employee")
      info="Paket wajah terenkripsi berhasil dibuat. Kirim file ini ke perangkat Employee yang dipasangkan."
     }catch(e:Exception){info="Ekspor gagal: "+(e.message?: "kesalahan tidak diketahui")}
@@ -317,13 +323,13 @@ private val HMUTED=Color(0xFF778399)
         AsyncImage(model=File(profile.photoPath),contentDescription="Foto referensi wajah "+employee.fullName,modifier=Modifier.fillMaxWidth().height(170.dp))
         Text("Foto referensi tersimpan di perangkat Admin",color=Color(0xFF168A58),fontSize=11.sp)
         OutlinedButton(onClick={faceEmployeeId=employee.id.toString();showFaceCamera=true;info=""},modifier=Modifier.fillMaxWidth()){Text("Perbarui Foto Wajah")}
-        OutlinedButton(onClick={scope.launch{db.faceProfileDao().deleteByEmployee(employee.id);File(profile.photoPath).delete();AuditLogger.record(ctx,"HRD Daftar Wajah",employee.id.toString(),"DELETE","Menghapus foto referensi wajah");info="Data wajah dihapus."}},modifier=Modifier.fillMaxWidth()){Text("Hapus Data Wajah")}
+        OutlinedButton(onClick={scope.launch{db.faceProfileDao().deleteByEmployee(employee.id);File(profile.photoPath).delete();ctx.getSharedPreferences("hrd_face_pairing",android.content.Context.MODE_PRIVATE).edit().remove("employee_${employee.id}_device_id").remove("employee_${employee.id}_public_key").apply();AuditLogger.record(ctx,"HRD Daftar Wajah",employee.id.toString(),"DELETE","Menghapus foto referensi wajah dan data pairing Admin");info="Data wajah dan pairing Admin dihapus. Template yang sudah diimpor di HP Employee perlu dihapus dari perangkat tersebut secara terpisah."}},modifier=Modifier.fillMaxWidth()){Text("Hapus Data Wajah")}
        }
       }
      }
     }
     if(faceProfiles.isEmpty())Text("Belum ada wajah yang didaftarkan.",color=HMUTED,fontSize=12.sp)
-    Text("Catatan: tahap ini menyimpan foto referensi di APK Admin. Pencocokan identitas otomatis dan pemeriksaan keaslian/liveness belum aktif.",color=HMUTED,fontSize=11.sp)
+    Text("Pencocokan identitas berjalan di APK Employee menggunakan template terenkripsi. Pemeriksaan liveness dasar meminta kedipan dan gerakan kepala; ini bukan jaminan anti-spoofing sempurna.",color=HMUTED,fontSize=11.sp)
    }
    "Rekap"->{
     HField(period,{period=it},"Periode YYYY-MM")
