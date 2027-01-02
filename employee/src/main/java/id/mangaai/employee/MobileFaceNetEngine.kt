@@ -35,7 +35,7 @@ internal class MobileFaceNetEngine(context: Context) : Closeable {
         val output = Array(2) { FloatArray(128) }
         interpreter.runForMultipleInputsOutputs(
             arrayOf(toNchwRgb(firstAlignedFace), toNchwRgb(secondAlignedFace)),
-            hashMapOf(0 to output)
+            hashMapOf<Int, Any>(0 to output)
         )
         return l2Normalize(output[0]) to l2Normalize(output[1])
     }
