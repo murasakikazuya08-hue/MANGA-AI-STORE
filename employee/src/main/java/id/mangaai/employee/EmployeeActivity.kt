@@ -10,6 +10,10 @@ import androidx.activity.compose.setContent
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.ImageCapture
 import androidx.camera.core.ImageCaptureException
+import androidx.camera.core.ImageAnalysis
+import android.util.Size
+import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.random.Random
 import androidx.camera.core.Preview
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
@@ -230,7 +234,11 @@ private fun EmployeeSelfieCamera(onCaptured: (String) -> Unit, onCancel: () -> U
     var granted by remember { mutableStateOf(ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) }
     var capture by remember { mutableStateOf<ImageCapture?>(null) }
     var busy by remember { mutableStateOf(false) }
-    var validationMessage by remember { mutableStateOf("Pastikan hanya satu wajah terlihat jelas.") }
+    var livenessPassed by remember { mutableStateOf(false) }
+    var validationMessage by remember { mutableStateOf("Ikuti instruksi: kedipkan mata, lalu hadap ${if (turnTarget > 0) "kanan" else "kiri"}.") }
+    val turnTarget = remember { if (Random.nextBoolean()) 1f else -1f }
+    val livenessStage = remember { java.util.concurrent.atomic.AtomicInteger(0) }
+    val frameBusy = remember { AtomicBoolean(false) }
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted = it }
     if (!granted) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -248,8 +256,56 @@ private fun EmployeeSelfieCamera(onCaptured: (String) -> Unit, onCancel: () -> U
                 val provider = future.get()
                 val preview = Preview.Builder().build().also { it.surfaceProvider = view.surfaceProvider }
                 val image = ImageCapture.Builder().setCaptureMode(ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY).build()
+                val analysis = ImageAnalysis.Builder()
+                    .setTargetResolution(Size(480, 360))
+                    .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
+                    .build()
+                val options = FaceDetectorOptions.Builder()
+                    .setPerformanceMode(FaceDetectorOptions.PERFORMANCE_MODE_FAST)
+                    .setLandmarkMode(FaceDetectorOptions.LANDMARK_MODE_NONE)
+                    .setClassificationMode(FaceDetectorOptions.CLASSIFICATION_MODE_ALL)
+                    .build()
+                val detector = FaceDetection.getClient(options)
+                analysis.setAnalyzer(ContextCompat.getMainExecutor(ctx)) { proxy ->
+                    val media = proxy.image
+                    if (media == null || !frameBusy.compareAndSet(false, true)) {
+                        proxy.close()
+                    } else {
+                        val frame = InputImage.fromMediaImage(media, proxy.imageInfo.rotationDegrees)
+                        detector.process(frame)
+                            .addOnSuccessListener { faces ->
+                                if (!livenessPassed && faces.size == 1) {
+                                    val face = faces.single()
+                                    val left = face.leftEyeOpenProbability ?: 1f
+                                    val right = face.rightEyeOpenProbability ?: 1f
+                                    val eyes = (left + right) / 2f
+                                    when (livenessStage.get()) {
+                                        0 -> if (eyes > 0.72f) livenessStage.set(1)
+                                        1 -> if (eyes < 0.25f) livenessStage.set(2)
+                                        2 -> if (eyes > 0.72f) {
+                                            livenessStage.set(3)
+                                            validationMessage = "Bagus. Sekarang hadap ${if (turnTarget > 0) "kanan" else "kiri"}."
+                                        }
+                                        3 -> {
+                                            val turned = if (turnTarget > 0) face.headEulerAngleY > 18f else face.headEulerAngleY < -18f
+                                            if (turned) {
+                                                livenessPassed = true
+                                                validationMessage = "Gerakan terdeteksi. Silakan ambil selfie."
+                                            }
+                                        }
+                                    }
+                                } else if (faces.size > 1) {
+                                    validationMessage = "Hanya satu wajah boleh terlihat."
+                                }
+                            }
+                            .addOnCompleteListener {
+                                proxy.close()
+                                frameBusy.set(false)
+                            }
+                    }
+                }
                 provider.unbindAll()
-                provider.bindToLifecycle(owner, CameraSelector.DEFAULT_FRONT_CAMERA, preview, image)
+                provider.bindToLifecycle(owner, CameraSelector.DEFAULT_FRONT_CAMERA, preview, image, analysis)
                 capture = image
             } catch (_: Exception) { capture = null }
         }, ContextCompat.getMainExecutor(ctx))
@@ -257,7 +313,7 @@ private fun EmployeeSelfieCamera(onCaptured: (String) -> Unit, onCancel: () -> U
     })
     Text(validationMessage, color = Muted, fontSize = 11.sp)
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Button(enabled = capture != null && !busy, onClick = {
+        Button(enabled = capture != null && !busy && livenessPassed, onClick = {
             val current = capture ?: return@Button
             busy = true
             val dir = File(context.filesDir, "employee_attendance").apply { mkdirs() }
@@ -323,7 +379,7 @@ private fun EmployeeSelfieCamera(onCaptured: (String) -> Unit, onCancel: () -> U
                     validationMessage = "Kamera gagal mengambil foto. Coba lagi."
                 }
             })
-        }, modifier = Modifier.weight(1f)) { Text(if (busy) "Menyimpan..." else "Ambil Selfie") }
+        }, modifier = Modifier.weight(1f)) { Text(if (busy) "Memeriksa..." else "Ambil Selfie") }
         OutlinedButton(onClick = onCancel) { Text("Batal") }
     }
 }
