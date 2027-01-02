@@ -83,6 +83,43 @@ private fun EmployeeApp() {
     var loggedIn by remember { mutableStateOf(prefs.getBoolean("logged_in", false)) }
     var showCamera by remember { mutableStateOf(false) }
     var showPairing by remember { mutableStateOf(false) }
+    var exportAttendanceRequested by remember { mutableStateOf(false) }
+    val exportAttendance = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
+        if (uri != null) {
+            try {
+                val profilePrefs = context.getSharedPreferences("employee_test_profile", 0)
+                val code = employeeCode.trim()
+                val deviceId = profilePrefs.getString("pairing_device_id", null) ?: error("Perangkat belum dipasangkan dengan Admin.")
+                val keyStore = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+                val privateKey = keyStore.getKey("manga_ai_employee_pairing_v1", null) as? java.security.PrivateKey
+                    ?: error("Kunci perangkat tidak tersedia. Buka menu pairing terlebih dahulu.")
+                val rows = history.sortedWith(compareBy<LocalAttendance> { it.date }.thenBy { it.time })
+                val payload = buildString {
+                    append("MANGA_AI_ATTENDANCE_1\\n")
+                    append(code).append('\\n').append(deviceId).append('\\n')
+                    rows.forEach { row ->
+                        require(!row.date.contains('|') && !row.time.contains('|') && !row.type.contains('|'))
+                        append(row.date).append('|').append(row.time).append('|').append(row.type).append('\\n')
+                    }
+                }.toByteArray(Charsets.UTF_8)
+                val signer = java.security.Signature.getInstance("SHA256withRSA")
+                signer.initSign(privateKey)
+                signer.update(payload)
+                val signature = signer.sign()
+                context.contentResolver.openOutputStream(uri)?.use { stream ->
+                    val out = java.io.DataOutputStream(stream)
+                    out.writeUTF("MANGA_AI_ATTENDANCE_PACKAGE_1")
+                    out.writeInt(payload.size); out.write(payload)
+                    out.writeInt(signature.size); out.write(signature)
+                    out.flush()
+                } ?: error("File tujuan tidak dapat dibuka.")
+                message = "Paket absensi bertanda tangan digital berhasil diekspor."
+                payload.fill(0); signature.fill(0)
+            } catch (e: Exception) {
+                message = "Ekspor absensi gagal: " + (e.message ?: "kesalahan tidak diketahui")
+            }
+        }
+    }
     var confirmDeleteFace by remember { mutableStateOf(false) }
     var faceProfileImported by remember { mutableStateOf(prefs.getBoolean("face_profile_imported", false)) }
     var pendingType by remember { mutableStateOf("MASUK") }
@@ -186,6 +223,7 @@ private fun EmployeeApp() {
                 Column(Modifier.fillMaxSize().padding(16.dp)) {
                     OutlinedButton(onClick = { showPairing = true }, modifier = Modifier.fillMaxWidth()) { Text("Hubungkan Perangkat Admin (Offline)") }
                     OutlinedButton(onClick = { importFacePackage.launch(arrayOf("application/octet-stream", "*/*")) }, modifier = Modifier.fillMaxWidth()) { Text("Impor Paket Wajah Terenkripsi") }
+                    OutlinedButton(onClick = { exportAttendance.launch("absensi_${employeeCode}_${SimpleDateFormat("yyyyMMdd_HHmm", Locale.getDefault()).format(Date())}.mai") }, modifier = Modifier.fillMaxWidth()) { Text("Ekspor Riwayat Absensi ke Admin (Offline)") }
                     Text(if (faceProfileImported) "Profil wajah terenkripsi tersimpan di perangkat." else "Profil wajah belum diimpor.", color = Muted, fontSize = 11.sp)
                     if (faceProfileImported) {
                         TextButton(onClick = { confirmDeleteFace = true }, modifier = Modifier.fillMaxWidth()) {
