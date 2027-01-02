@@ -20,6 +20,7 @@ internal object FaceIdentityPipeline {
     fun enroll(context: Context, imageFile: File, employeeCode: String, callback: (Result) -> Unit) {
         process(context, imageFile) { bitmap, aligned, error ->
             if (error != null || aligned == null) {
+                bitmap.recycle()
                 callback(Result(false, message = error ?: "Wajah tidak dapat disejajarkan."))
                 return@process
             }
@@ -41,6 +42,7 @@ internal object FaceIdentityPipeline {
     fun compare(context: Context, imageFile: File, employeeCode: String, callback: (Result) -> Unit) {
         process(context, imageFile) { bitmap, aligned, error ->
             if (error != null || aligned == null) {
+                bitmap.recycle()
                 callback(Result(false, message = error ?: "Wajah tidak dapat disejajarkan."))
                 return@process
             }
