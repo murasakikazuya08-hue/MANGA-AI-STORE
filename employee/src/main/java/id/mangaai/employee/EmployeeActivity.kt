@@ -13,6 +13,8 @@ import androidx.camera.core.ImageCaptureException
 import androidx.camera.core.ImageAnalysis
 import android.util.Size
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicReference
 import kotlin.random.Random
 import androidx.camera.core.Preview
 import androidx.camera.lifecycle.ProcessCameraProvider
@@ -42,6 +44,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.face.FaceDetection
+import com.google.mlkit.vision.face.FaceDetector
 import com.google.mlkit.vision.face.FaceDetectorOptions
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import coil.compose.AsyncImage
@@ -239,6 +242,14 @@ private fun EmployeeSelfieCamera(onCaptured: (String) -> Unit, onCancel: () -> U
     var validationMessage by remember { mutableStateOf("Ikuti instruksi: kedipkan mata, lalu hadap ${if (turnTarget > 0) "kanan" else "kiri"}.") }
     val livenessStage = remember { java.util.concurrent.atomic.AtomicInteger(0) }
     val frameBusy = remember { AtomicBoolean(false) }
+    val analysisExecutor = remember { Executors.newSingleThreadExecutor() }
+    val livenessDetector = remember { AtomicReference<FaceDetector?>(null) }
+    DisposableEffect(Unit) {
+        onDispose {
+            livenessDetector.getAndSet(null)?.close()
+            analysisExecutor.shutdown()
+        }
+    }
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted = it }
     if (!granted) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -266,7 +277,8 @@ private fun EmployeeSelfieCamera(onCaptured: (String) -> Unit, onCancel: () -> U
                     .setClassificationMode(FaceDetectorOptions.CLASSIFICATION_MODE_ALL)
                     .build()
                 val detector = FaceDetection.getClient(options)
-                analysis.setAnalyzer(ContextCompat.getMainExecutor(ctx)) { proxy ->
+                livenessDetector.set(detector)
+                analysis.setAnalyzer(analysisExecutor) { proxy ->
                     val media = proxy.image
                     if (media == null || !frameBusy.compareAndSet(false, true)) {
                         proxy.close()
