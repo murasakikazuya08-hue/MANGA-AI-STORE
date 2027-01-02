@@ -111,11 +111,17 @@ private fun EmployeeApp() {
                     val unwrap = Cipher.getInstance("RSA/ECB/OAEPWithSHA-256AndMGF1Padding")
                     unwrap.init(Cipher.DECRYPT_MODE, privateKey, OAEPParameterSpec("SHA-256", "MGF1", MGF1ParameterSpec.SHA1, PSource.PSpecified.DEFAULT))
                     val aesBytes = unwrap.doFinal(wrappedKey)
-                    val aes = javax.crypto.spec.SecretKeySpec(aesBytes, "AES")
-                    val decrypt = Cipher.getInstance("AES/GCM/NoPadding")
-                    decrypt.init(Cipher.DECRYPT_MODE, aes, GCMParameterSpec(128, iv))
-                    decrypt.updateAAD((packageCode + "|" + packageDeviceId).toByteArray(Charsets.UTF_8))
-                    decrypt.doFinal(encryptedPhoto)
+                    try {
+                        val aes = javax.crypto.spec.SecretKeySpec(aesBytes, "AES")
+                        val decrypt = Cipher.getInstance("AES/GCM/NoPadding")
+                        decrypt.init(Cipher.DECRYPT_MODE, aes, GCMParameterSpec(128, iv))
+                        decrypt.updateAAD((packageCode + "|" + packageDeviceId).toByteArray(Charsets.UTF_8))
+                        decrypt.doFinal(encryptedPhoto)
+                    } finally {
+                        aesBytes.fill(0)
+                        wrappedKey.fill(0)
+                        encryptedPhoto.fill(0)
+                    }
                 }
                 val dir = File(context.cacheDir, "face_enrollment").apply { mkdirs() }
                 val faceFile = File(dir, "face_reference_import.jpg")
