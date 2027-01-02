@@ -235,8 +235,8 @@ private fun EmployeeSelfieCamera(onCaptured: (String) -> Unit, onCancel: () -> U
     var capture by remember { mutableStateOf<ImageCapture?>(null) }
     var busy by remember { mutableStateOf(false) }
     var livenessPassed by remember { mutableStateOf(false) }
-    var validationMessage by remember { mutableStateOf("Ikuti instruksi: kedipkan mata, lalu hadap ${if (turnTarget > 0) "kanan" else "kiri"}.") }
     val turnTarget = remember { if (Random.nextBoolean()) 1f else -1f }
+    var validationMessage by remember { mutableStateOf("Ikuti instruksi: kedipkan mata, lalu hadap ${if (turnTarget > 0) "kanan" else "kiri"}.") }
     val livenessStage = remember { java.util.concurrent.atomic.AtomicInteger(0) }
     val frameBusy = remember { AtomicBoolean(false) }
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted = it }
