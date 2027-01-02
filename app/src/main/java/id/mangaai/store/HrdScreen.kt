@@ -112,6 +112,61 @@ private val HMUTED=Color(0xFF778399)
    }
   }
  }
+ val importAttendanceLauncher=androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocument()){uri->
+  if(uri!=null){
+   scope.launch{
+    try{
+     val data=ctx.contentResolver.openInputStream(uri)?:error("File tidak dapat dibuka.")
+     val (payload,signature)=data.use{stream->
+      val input=java.io.DataInputStream(stream)
+      require(input.readUTF()=="MANGA_AI_ATTENDANCE_PACKAGE_1"){"Format paket absensi tidak dikenali."}
+      val payloadSize=input.readInt().also{require(it in 1..2_000_000){"Ukuran data tidak valid."}}
+      val body=ByteArray(payloadSize).also(input::readFully)
+      val signatureSize=input.readInt().also{require(it in 128..1024){"Tanda tangan tidak valid."}}
+      val signed=ByteArray(signatureSize).also(input::readFully)
+      require(input.read()==-1){"Paket memiliki data tambahan."}
+      body to signed
+     }
+     try{
+      val lines=String(payload,Charsets.UTF_8).split("\\n")
+      require(lines.size>=3&&lines[0]=="MANGA_AI_ATTENDANCE_1"){"Isi paket absensi tidak valid."}
+      val employeeCode=lines[1].trim()
+      val deviceId=lines[2].trim()
+      val employee=employees.firstOrNull{it.employeeCode==employeeCode}?:error("Kode pegawai tidak ditemukan di Admin.")
+      val paired=ctx.getSharedPreferences("hrd_face_pairing",android.content.Context.MODE_PRIVATE)
+      require(paired.getString("employee_${employee.id}_device_id",null)==deviceId){"Paket berasal dari perangkat yang tidak dipasangkan."}
+      val encoded=paired.getString("employee_${employee.id}_public_key",null)?:error("Kunci publik perangkat tidak ditemukan.")
+      val publicKey=KeyFactory.getInstance("RSA").generatePublic(X509EncodedKeySpec(Base64.decode(encoded,Base64.DEFAULT)))
+      val verifier=java.security.Signature.getInstance("SHA256withRSA")
+      verifier.initVerify(publicKey);verifier.update(payload)
+      require(verifier.verify(signature)){"Tanda tangan digital tidak cocok. Data mungkin diubah atau bukan dari perangkat terdaftar."}
+      var imported=0
+      var skipped=0
+      lines.drop(3).filter{it.isNotBlank()}.forEach{line->
+       val fields=line.split("|")
+       require(fields.size==3){"Baris absensi tidak valid."}
+       val date=fields[0];val time=fields[1];val type=fields[2]
+       require(date.matches(Regex("\\d{4}-\\d{2}-\\d{2}"))&&time.matches(Regex("\\d{2}:\\d{2}:\\d{2}"))&&type in listOf("MASUK","PULANG")){"Format catatan absensi tidak valid."}
+       val old=db.hrdDao().findAttendance(employee.id,date)
+       if(old==null){
+        db.hrdDao().saveAttendance(AttendanceEntity(employeeId=employee.id,dateKey=date,status="HADIR",checkIn=if(type=="MASUK")time else "",checkOut=if(type=="PULANG")time else "",note="Impor offline bertanda tangan digital dari Employee"))
+        imported++
+       }else{
+        val updated=old.copy(
+         checkIn=if(type=="MASUK"&&old.checkIn.isBlank())time else old.checkIn,
+         checkOut=if(type=="PULANG"&&old.checkOut.isBlank())time else old.checkOut,
+         note=if(old.note.isBlank())"Impor offline bertanda tangan digital dari Employee" else old.note
+        )
+        if(updated!=old){db.hrdDao().saveAttendance(updated);imported++}else skipped++
+       }
+      }
+      AuditLogger.record(ctx,"HRD Absensi",employee.id.toString(),"IMPORT_SIGNED_OFFLINE","Impor absensi bertanda tangan digital: $imported catatan baru/diperbarui, $skipped dilewati")
+      info="Impor selesai: $imported catatan ditambahkan/diperbarui, $skipped dilewati. Verifikasi tanda tangan berhasil."
+     }finally{payload.fill(0);signature.fill(0)}
+    }catch(e:Exception){info="Impor absensi gagal: "+(e.message?:"data tidak valid")}
+   }
+  }
+ }
  val today=SimpleDateFormat("EEEE, dd MMMM yyyy",Locale.getDefault()).format(Date())
  val todayKey=SimpleDateFormat("yyyy-MM-dd",Locale.getDefault()).format(Date())
 
@@ -210,6 +265,8 @@ private val HMUTED=Color(0xFF778399)
       }
      }){Text("Simpan Status "+status)}
     }
+    OutlinedButton(modifier=Modifier.fillMaxWidth(),onClick={importAttendanceLauncher.launch(arrayOf("application/octet-stream","*/*"))}){Text("Impor Paket Absensi Employee (Offline)") }
+    Text("Paket diverifikasi memakai tanda tangan digital perangkat Employee yang sudah dipasangkan. Catatan duplikat tidak menggandakan data.",color=HMUTED,fontSize=11.sp)
     HInfo(info)
     Text("Riwayat absensi",color=Color(0xFF172033),fontWeight=FontWeight.SemiBold,fontSize=16.sp)
     HList{
