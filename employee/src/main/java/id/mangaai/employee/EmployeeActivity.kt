@@ -83,6 +83,8 @@ private fun EmployeeApp() {
     var loggedIn by remember { mutableStateOf(prefs.getBoolean("logged_in", false)) }
     var showCamera by remember { mutableStateOf(false) }
     var showPairing by remember { mutableStateOf(false) }
+    var confirmDeleteFace by remember { mutableStateOf(false) }
+    var faceProfileImported by remember { mutableStateOf(prefs.getBoolean("face_profile_imported", false)) }
     var pendingType by remember { mutableStateOf("MASUK") }
     var message by remember { mutableStateOf("Mode uji lokal. Akun belum diverifikasi server.") }
     val importFacePackage = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -132,8 +134,10 @@ private fun EmployeeApp() {
                     faceFile.delete()
                     if (result.success) {
                         prefsNow.edit().putBoolean("face_profile_imported", true).apply()
+                        faceProfileImported = true
                     } else {
                         prefsNow.edit().putBoolean("face_profile_imported", false).apply()
+                        faceProfileImported = false
                     }
                     message = result.message
                 }
@@ -182,7 +186,29 @@ private fun EmployeeApp() {
                 Column(Modifier.fillMaxSize().padding(16.dp)) {
                     OutlinedButton(onClick = { showPairing = true }, modifier = Modifier.fillMaxWidth()) { Text("Hubungkan Perangkat Admin (Offline)") }
                     OutlinedButton(onClick = { importFacePackage.launch(arrayOf("application/octet-stream", "*/*")) }, modifier = Modifier.fillMaxWidth()) { Text("Impor Paket Wajah Terenkripsi") }
-                    Text(if (prefs.getBoolean("face_profile_imported", false)) "Profil wajah terenkripsi tersimpan di perangkat." else "Profil wajah belum diimpor.", color = Muted, fontSize = 11.sp)
+                    Text(if (faceProfileImported) "Profil wajah terenkripsi tersimpan di perangkat." else "Profil wajah belum diimpor.", color = Muted, fontSize = 11.sp)
+                    if (faceProfileImported) {
+                        TextButton(onClick = { confirmDeleteFace = true }, modifier = Modifier.fillMaxWidth()) {
+                            Text("Hapus Profil Wajah dari Perangkat", color = Color(0xFFFF8A8A))
+                        }
+                    }
+                    if (confirmDeleteFace) {
+                        AlertDialog(
+                            onDismissRequest = { confirmDeleteFace = false },
+                            title = { Text("Hapus profil wajah?") },
+                            text = { Text("Template wajah terenkripsi dan kunci lokalnya akan dihapus dari HP Employee. Admin dapat mengirim ulang paket wajah jika diperlukan.") },
+                            confirmButton = {
+                                TextButton(onClick = {
+                                    FaceTemplateVault.delete(context)
+                                    prefs.edit().putBoolean("face_profile_imported", false).apply()
+                                    faceProfileImported = false
+                                    confirmDeleteFace = false
+                                    message = "Profil wajah dan kunci enkripsinya telah dihapus dari perangkat."
+                                }) { Text("Hapus", color = Color(0xFFFF8A8A)) }
+                            },
+                            dismissButton = { TextButton(onClick = { confirmDeleteFace = false }) { Text("Batal") } }
+                        )
+                    }
                     if (showPairing) DevicePairingDialog(employeeCode = employeeCode, employeeName = employeeName, onDismiss = { showPairing = false })
                     Spacer(Modifier.height(10.dp))
                     Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(20.dp)) {
